@@ -1,0 +1,20 @@
+// Offline support: the app and puzzle pack are kept on the phone.
+// Files are served from the phone and refreshed in the background (new versions show on the next launch).
+const CACHE = 'lp-__VERSION__';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'worker.js', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png',
+  'pack/nonogram-1.json', 'pack/nonogram-2.json', 'pack/nonogram-3.json', 'pack/nonogram-4.json', 'pack/nonogram-5.json'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
+  .then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  const nav = req.mode === 'navigate', key = nav ? new Request(new URL('index.html', self.registration.scope)) : req;
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const hit = await c.match(key, {ignoreSearch: true});
+    const net = fetch(nav ? key : req).then(res => { if (res.ok) c.put(key, res.clone()); return res; }).catch(() => hit);
+    return hit || net;
+  }));
+});

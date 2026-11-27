@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Logic Puzzles</title>
+<meta name="description" content="Picture logic puzzles with hints that explain the reasoning, so you learn the rules instead of just getting the answer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f2f8f">
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Logic">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<button type="button" class="update" hidden onclick="location.reload()">Update ready: tap to restart</button>
+
+<!-- LIBRARY -->
+<section id="home" class="view">
+  <header class="band">
+    <h1>Logic Puzzles</h1>
+    <p class="sub">Nonograms with hints that explain the reasoning, so you learn the rules instead of just getting the answer.</p>
+    <div class="types" role="tablist" aria-label="Puzzle types">
+      <button type="button" class="type on" aria-selected="true">Nonograms</button>
+      <span class="type soon">Tents · coming next</span>
+      <span class="type soon">Star battle</span>
+    </div>
+  </header>
+  <div class="page">
+    <div class="cont" id="cont" hidden></div>
+    <div class="card make">
+      <h2>Make a new puzzle</h2>
+      <p class="note">Made on your phone, checked to solve by logic alone, at the level you choose.</p>
+      <div class="row">
+        <label for="mkSize">Size</label>
+        <select id="mkSize"><option value="5">5 × 5</option><option value="10" selected>10 × 10</option><option value="15">15 × 15</option></select>
+        <label for="mkLevel">Level</label>
+        <select id="mkLevel"><option value="1">★ Gentle</option><option value="2">★★ Easy</option><option value="3" selected>★★★ Medium</option><option value="4">★★★★ Tricky</option><option value="5">★★★★★ Fiendish</option></select>
+        <button type="button" class="btn pri" id="mkGo">Make it</button>
+      </div>
+      <p class="note" id="mkStatus" role="status"></p>
+    </div>
+    <div id="levels"></div>
+    <div class="card getapp" id="getapp">
+      <h2>Put it on your home screen</h2>
+      <p>It works offline once installed.</p>
+      <button type="button" class="btn pri" id="install" hidden>Install</button>
+      <p class="note" id="installHint">On iPhone: tap Share, then Add to Home Screen. On Android: tap the menu, then Install app or Add to Home screen.</p>
+    </div>
+    <p class="foot"><a href="#rules">The rules of reasoning</a> · <span class="ver"></span></p>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="view" hidden>
+  <div class="bar">
+    <button type="button" class="back" id="back" aria-label="Back to puzzles">‹ Puzzles</button>
+    <div class="title"><b id="pName"></b><span id="pInfo"></span></div>
+  </div>
+  <div class="playgrid">
+    <div class="boardside">
+      <div class="tools">
+        <div class="seg" role="group" aria-label="What a tap does">
+          <button class="btn" id="mFill" type="button" aria-pressed="true">■ Fill</button>
+          <button class="btn" id="mX" type="button" aria-pressed="false">× Cross</button>
+        </div>
+        <button class="btn" id="undo" type="button">Undo</button>
+        <button class="btn" id="check" type="button">Check</button>
+        <button class="btn" id="restart" type="button">Restart</button>
+      </div>
+      <div class="wrapb" id="wrapb"><div class="board" id="board"></div></div>
+      <p class="note center" id="note">Tap or drag to fill. Long-press, right-click or switch to Cross to mark squares you know are empty.</p>
+    </div>
+    <aside class="coachside">
+      <div class="card coach" id="coach"></div>
+      <details class="card ruleswrap" id="rulesBox">
+        <summary>The rules this puzzle needs</summary>
+        <ol class="rules" id="rules"></ol>
+      </details>
+    </aside>
+  </div>
+  <div class="restartAsk card" id="restartAsk" hidden>
+    <p>Clear the board and start this puzzle again?</p>
+    <div class="acts"><button class="btn pri" type="button" id="rsYes">Start again</button><button class="btn" type="button" id="rsNo">Keep going</button></div>
+  </div>
+</section>
+
+<!-- RULES -->
+<section id="rulesView" class="view" hidden>
+  <div class="bar"><button type="button" class="back" onclick="location.hash=''">‹ Puzzles</button><div class="title"><b>The rules of reasoning</b></div></div>
+  <div class="page">
+    <p>A nonogram's clues give the lengths of the filled blocks in each row and column, in order, with at least one empty square between blocks. Every square can be worked out from the clues, one line at a time, using these five rules. Hints always use the easiest rule that finds something.</p>
+    <ol class="rules big" id="rulesAll"></ol>
+  </div>
+</section>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

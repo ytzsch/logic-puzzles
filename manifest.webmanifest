@@ -1,7 +1,7 @@
 {
   "name": "Logic Puzzles",
   "short_name": "Logic",
-  "description": "Nonograms with hints that explain the reasoning. Graded by stars, works offline.",
+  "description": "Nonograms and Tents with hints that explain the reasoning. Graded by stars, works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

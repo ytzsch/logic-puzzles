@@ -108,3 +108,18 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .qr{width:min(64vw,240px);margin:12px auto;background:#fff;padding:10px;border-radius:12px}
 .qr svg{display:block;width:100%;height:auto}
 .link{font-size:14px;overflow-wrap:anywhere;color:var(--muted);margin:0 0 12px}
+/* Tents board: trees fixed, tents placed, grass marked */
+.howto{margin:0 0 14px;max-width:70ch}
+.cc.over,.rc.over{color:var(--bad);opacity:1}
+.board[data-type=t] .cc,.board[data-type=t] .rc{font-size:1.1em}
+.board[data-type=t] .cell.tree{cursor:default;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='10.6' y='15' width='2.8' height='6' rx='.6' fill='%237a4a24'/%3E%3Ccircle cx='12' cy='9' r='6.2' fill='%232f8a3c'/%3E%3Ccircle cx='9.4' cy='11.6' r='3.6' fill='%23267331'/%3E%3Ccircle cx='14.4' cy='7' r='2.4' fill='%2346a653'/%3E%3C/svg%3E") center/78% no-repeat}
+.board[data-type=t] .cell.f{background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4 L21.5 19.5 H2.5 Z' fill='%23e8590c'/%3E%3Cpath d='M12 4 L21.5 19.5 H12 Z' fill='%23c2410c'/%3E%3Cpath d='M12 11 L15 19.5 H9 Z' fill='%237c2d12'/%3E%3Crect x='1.5' y='19.3' width='21' height='1.4' rx='.7' fill='%23555'/%3E%3C/svg%3E") center/80% no-repeat}
+.board[data-type=t] .cell.x{background:var(--grass)}
+.board[data-type=t] .cell.x::before,.board[data-type=t] .cell.x::after{display:none}
+.board[data-type=t] .cell.hl:not(.f):not(.x):not(.tree){background:color-mix(in srgb,var(--mark) 45%,var(--paper))}
+.board[data-type=t] .cell.tree.hl{box-shadow:inset 0 0 0 3px var(--mark)}
+.board[data-type=t] .cell.hl.x{background:color-mix(in srgb,var(--mark) 35%,var(--grass))}
+.board[data-type=t].solved .cell.x{background:var(--grass)}
+:root{--grass:#d9f0cf}
+@media(prefers-color-scheme:dark){:root{--grass:#1d3a22}}
+.toprow h1{margin:0}

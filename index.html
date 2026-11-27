@@ -24,21 +24,22 @@
 <section id="home" class="view">
   <header class="band">
     <div class="toprow"><h1>Logic Puzzles</h1><button type="button" class="back share" data-share="app">Share</button></div>
-    <p class="sub">Nonograms with hints that explain the reasoning, so you learn the rules instead of just getting the answer.</p>
+    <p class="sub">Logic puzzles with hints that explain the reasoning, so you learn the rules instead of just getting the answer.</p>
     <div class="types" role="tablist" aria-label="Puzzle types">
-      <button type="button" class="type on" aria-selected="true">Nonograms</button>
-      <span class="type soon">Tents · coming next</span>
-      <span class="type soon">Star battle</span>
+      <button type="button" class="type" role="tab" data-type="n">Nonograms</button>
+      <button type="button" class="type" role="tab" data-type="t">Tents</button>
+      <span class="type soon">Star battle · coming next</span>
     </div>
   </header>
   <div class="page">
+    <p class="howto" id="howto"></p>
     <div class="cont" id="cont" hidden></div>
     <div class="card make">
       <h2>Make a new puzzle</h2>
       <p class="note">Made on your phone, checked to solve by logic alone, at the level you choose.</p>
       <div class="row">
         <label for="mkSize">Size</label>
-        <select id="mkSize"><option value="5">5 × 5</option><option value="10" selected>10 × 10</option><option value="15">15 × 15</option></select>
+        <select id="mkSize"></select>
         <label for="mkLevel">Level</label>
         <select id="mkLevel"><option value="1">★ Gentle</option><option value="2">★★ Easy</option><option value="3" selected>★★★ Medium</option><option value="4">★★★★ Tricky</option><option value="5">★★★★★ Fiendish</option></select>
         <button type="button" class="btn pri" id="mkGo">Make it</button>
@@ -75,7 +76,7 @@
         <button class="btn" id="restart" type="button">Restart</button>
       </div>
       <div class="wrapb" id="wrapb"><div class="board" id="board"></div></div>
-      <p class="note center" id="note">Tap or drag to fill. Long-press, right-click or switch to Cross to mark squares you know are empty.</p>
+      <p class="note center" id="note"></p>
     </div>
     <aside class="coachside">
       <div class="card coach" id="coach"></div>
@@ -108,15 +109,16 @@
 
 <!-- RULES -->
 <section id="rulesView" class="view" hidden>
-  <div class="bar"><button type="button" class="back" onclick="location.hash=''">‹ Puzzles</button><div class="title"><b>The rules of reasoning</b></div></div>
+  <div class="bar"><button type="button" class="back" onclick="location.hash=''">‹ Puzzles</button><div class="title"><b id="rulesTitle">The rules of reasoning</b></div></div>
   <div class="page">
-    <p>A nonogram's clues give the lengths of the filled blocks in each row and column, in order, with at least one empty square between blocks. Every square can be worked out from the clues, one line at a time, using these five rules. Hints always use the easiest rule that finds something.</p>
+    <p id="rulesIntro"></p>
     <ol class="rules big" id="rulesAll"></ol>
   </div>
 </section>
 
 <script src="qrcode.js"></script>
 <script src="engine.js"></script>
+<script src="tents.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

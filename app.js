@@ -40,7 +40,7 @@ async function renderHome(){
   const tile=(id,big,small)=>{const st=store.done[id]?'done':store.prog[id]?'started':'';return`<button type="button" class="tile ${st}" data-id="${esc(id)}"><b>${big}</b><small>${small}</small></button>`};
   let h=`<div class="lvl"><h2>Pictures</h2><span class="cnt">a good place to start</span></div><div class="tiles">${Object.entries(PICS).map(([k,P])=>tile('pic-'+k,'',esc(P[0]))).join('').replace(/<b><\/b>/g,'')}</div>`;
   const mine=Object.entries(store.custom).sort((a,b)=>b[1].made-a[1].made);
-  if(mine.length)h+=`<div class="lvl"><h2>Made on this phone</h2><span class="cnt">${mine.length}</span></div><div class="tiles">${mine.map(([id,c])=>tile(id,'★'+c.stars,c.w+'×'+c.h)).join('')}</div>`;
+  if(mine.length)h+=`<div class="lvl"><h2>Made or shared with you</h2><span class="cnt">${mine.length}</span></div><div class="tiles">${mine.map(([id,c])=>tile(id,'★'+c.stars,c.w+'×'+c.h)).join('')}</div>`;
   packs.forEach((pk,i)=>{const l=i+1,done=pk.filter((_,j)=>store.done[`n${l}-${j+1}`]).length;
     h+=`<div class="lvl"><h2>${STARS[l]}</h2><span class="stars" aria-label="${l} of 5 stars">${starStr(l)}</span><span class="cnt">${done} of ${pk.length} solved</span></div><div class="tiles">${pk.map((p,j)=>tile(`n${l}-${j+1}`,j+1,p.w+'×'+p.h)).join('')}</div>`});
   $('levels').innerHTML=h;
@@ -181,9 +181,33 @@ function autoStep(){if(solved){stopAuto();return}
 function ruleItems(cnt,on){return NG.RULES.slice(1).map((R,k)=>`<li class="${on===k+1?'on':''}"><span class="n">${k+1}</span><b>${R.name}</b><span class="u">${cnt?(cnt[k+1]?cnt[k+1]+' step'+(cnt[k+1]>1?'s':''):'not needed'):''}</span><span class="t">${R.text}</span></li>`).join('')}
 function rules(){$('rules').innerHTML=ruleItems(P.cnt,hint&&!hint.mistake&&hint.lv)}
 $('rulesAll').innerHTML=ruleItems(null,0);
+/* ---------- sharing: a QR code and link for the app, or for one puzzle ---------- */
+const BASE=location.origin+location.pathname;
+function shareUrl(p){if(!p)return BASE;if(!p.id.startsWith('c'))return BASE+'#p/'+p.id;
+  const bits=p.sol.join('');let hex='';for(let i=0;i<bits.length;i+=4)hex+=parseInt(bits.slice(i,i+4).padEnd(4,'0'),2).toString(16);
+  return BASE+`#c/${p.w}x${p.h}.${p.stars}.${hex}`}
+function qrSVG(url){try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:1,margin:2,scalable:true})}catch(e){return''}}
+function openShare(kind){const p=kind==='puzzle'?P:null,url=shareUrl(p);
+  $('shTitle').textContent=p?'Share this puzzle':'Share Logic Puzzles';
+  $('shText').textContent=p?`Scan to open ${p.name} (${p.w}×${p.h}, ${STARS[p.stars]}). Their progress is their own.`:'Scan with a phone camera to open the app. It can then be added to the home screen.';
+  $('shQr').innerHTML=qrSVG(url);$('shLink').textContent=url;
+  $('shNative').hidden=!navigator.share;$('shApp').hidden=!p;$('shCopy').textContent='Copy link';
+  $('shareBox').dataset.url=url;$('shareBox').dataset.name=p?p.name:'';$('shade').hidden=$('shareBox').hidden=false;$('shClose').focus()}
+const closeShare=()=>{$('shade').hidden=$('shareBox').hidden=true};
+document.addEventListener('click',e=>{const s=e.target.closest('[data-share]');if(s)openShare(s.dataset.share)});
+$('shClose').onclick=closeShare;$('shade').onclick=closeShare;$('shApp').onclick=()=>openShare('app');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shareBox').hidden)closeShare()});
+$('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shareBox').dataset.url);$('shCopy').textContent='Copied'}catch(e){$('shCopy').textContent='Copy failed: press and hold the link'}};
+$('shNative').onclick=async()=>{const n=$('shareBox').dataset.name;try{await navigator.share({title:'Logic Puzzles',text:n?`Try this nonogram: ${n}`:'Nonograms with hints that explain the reasoning',url:$('shareBox').dataset.url})}catch(e){}};
+/* a shared puzzle made on someone else's phone arrives as #c/<w>x<h>.<stars>.<hex>: keep a copy here */
+function importShared(code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-f]+)$/);if(!m)return null;const w=+m[1],h=+m[2];if(w<2||h<2||w>30||h>30)return null;
+  const s=m[4].split('').map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('').slice(0,w*h);if(s.length!==w*h)return null;
+  const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w);if(have)return have[0];
+  const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared).length+1;
+  store.custom[id]={name:`Shared puzzle ${k}`,w,h,s,stars:+m[3],made:Date.now(),shared:true};persist();return id}
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
-function route(){const h=location.hash.slice(1);stopAuto();if(P&&!solved){base=secs();saveProg()}
+function route(){let h=location.hash.slice(1);if(h.startsWith('c/')){const id=importShared(h.slice(2));history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}closeShare();stopAuto();if(P&&!solved){base=secs();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);
   $('home').hidden=!!m||h==='rules';$('play').hidden=!m;$('rulesView').hidden=h!=='rules';

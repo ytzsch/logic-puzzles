@@ -99,3 +99,12 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 }
 @media(prefers-reduced-motion:no-preference){.cell{transition:background-color .12s}.coach.pulse{animation:p .45s}@keyframes p{0%{transform:scale(.985)}100%{transform:none}}}
 @media(max-width:600px){.tools .btn{padding:0 10px;font-size:14px}.tools{gap:4px}.bar .back{padding:0 8px}}
+
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar .share{margin-left:auto}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
+.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,400px);max-height:92svh;overflow:auto;z-index:41;margin:0;background:var(--bg);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.sheet .acts{justify-content:center}
+.qr{width:min(64vw,240px);margin:12px auto;background:#fff;padding:10px;border-radius:12px}
+.qr svg{display:block;width:100%;height:auto}
+.link{font-size:14px;overflow-wrap:anywhere;color:var(--muted);margin:0 0 12px}

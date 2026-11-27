@@ -23,7 +23,7 @@
 <!-- LIBRARY -->
 <section id="home" class="view">
   <header class="band">
-    <h1>Logic Puzzles</h1>
+    <div class="toprow"><h1>Logic Puzzles</h1><button type="button" class="back share" data-share="app">Share</button></div>
     <p class="sub">Nonograms with hints that explain the reasoning, so you learn the rules instead of just getting the answer.</p>
     <div class="types" role="tablist" aria-label="Puzzle types">
       <button type="button" class="type on" aria-selected="true">Nonograms</button>
@@ -61,6 +61,7 @@
   <div class="bar">
     <button type="button" class="back" id="back" aria-label="Back to puzzles">‹ Puzzles</button>
     <div class="title"><b id="pName"></b><span id="pInfo"></span></div>
+    <button type="button" class="back share" data-share="puzzle">Share</button>
   </div>
   <div class="playgrid">
     <div class="boardside">
@@ -90,6 +91,21 @@
   </div>
 </section>
 
+<!-- SHARE -->
+<div class="shade" id="shade" hidden></div>
+<div class="card sheet" id="shareBox" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+  <h2 id="shTitle">Share</h2>
+  <p class="note" id="shText"></p>
+  <div class="qr" id="shQr"></div>
+  <p class="link" id="shLink"></p>
+  <div class="acts">
+    <button class="btn pri" type="button" id="shNative" hidden>Send…</button>
+    <button class="btn" type="button" id="shCopy">Copy link</button>
+    <button class="btn" type="button" id="shApp" hidden>Share the app instead</button>
+    <button class="btn" type="button" id="shClose">Close</button>
+  </div>
+</div>
+
 <!-- RULES -->
 <section id="rulesView" class="view" hidden>
   <div class="bar"><button type="button" class="back" onclick="location.hash=''">‹ Puzzles</button><div class="title"><b>The rules of reasoning</b></div></div>
@@ -99,6 +115,7 @@
   </div>
 </section>
 
+<script src="qrcode.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

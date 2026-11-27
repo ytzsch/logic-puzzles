@@ -1,7 +1,7 @@
 // Offline support: the app and puzzle pack are kept on the phone.
 // Files are served from the phone and refreshed in the background (new versions show on the next launch).
 const CACHE = 'lp-__VERSION__';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'worker.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'worker.js', 'qrcode.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png',
   'pack/nonogram-1.json', 'pack/nonogram-2.json', 'pack/nonogram-3.json', 'pack/nonogram-4.json', 'pack/nonogram-5.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)

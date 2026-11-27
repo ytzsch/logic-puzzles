@@ -14,7 +14,7 @@ store.prog=store.prog||{};store.done=store.done||{};store.custom=store.custom||{
 const persist=()=>{try{localStorage.setItem(SKEY,JSON.stringify(store))}catch(e){}};
 const STARS=['','Gentle','Easy','Medium','Tricky','Fiendish'];
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(5-n);
-const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const fmt=s=>s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const cellName=(w,i)=>`row ${Math.floor(i/w)+1}, column ${i%w+1}`;
 const PICS={
  heart:['Heart',10,`.##....##.|####..####|##########|##########|##########|.########.|..######..|...####...|....##....|..........`],
@@ -112,22 +112,26 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('in
 $('install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$('install').hidden=true};
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('getapp').hidden=true;
 /* ---------- play ---------- */
-let P=null,T=TYPES.n,G=[],hist=[],mode=1,hint=null,hintStage=0,hintsUsed=0,base=0,t0=0,solved=false,bad=new Set(),auto=null;
+let P=null,T=TYPES.n,G=[],hist=[],mode=1,hint=null,hintStage=0,hintsUsed=0,solved=false,bad=new Set(),auto=null;
 let cellEls=[],rcEls=[],ccEls=[];
 const ix=(r,c)=>r*P.w+c;
-const secs=()=>solved?base:base+Math.floor((Date.now()-t0)/1000);
+/* Stopwatch: time already spent (ms) plus the stretch running now. It runs only while a puzzle is on screen and the app is in view. */
+let spent=0,runFrom=null;
+const pauseClock=()=>{if(runFrom!=null){spent+=Date.now()-runFrom;runFrom=null}};
+const runClock=()=>{if(runFrom==null&&P&&!solved&&!$('play').hidden&&document.visibilityState!=='hidden')runFrom=Date.now()};
+const secs=()=>Math.floor((spent+(runFrom!=null?Date.now()-runFrom:0))/1000);
 const blankG=p=>p.fixed?p.fixed.map(f=>f?3:0):new Array(p.w*p.h).fill(0);
 async function openPuzzle(id){
   const p=await getPuzzle(id);if(!p){location.hash='';return}
   P=p;T=TYPE(p.type);const pr=store.prog[id];G=pr&&pr.g&&pr.g.length===p.w*p.h?pr.g.slice():blankG(p);
-  hist=[];hint=null;hintStage=0;hintsUsed=pr?pr.h||0:0;base=pr?pr.t||0:0;t0=Date.now();solved=false;bad.clear();stopAuto();
-  if(store.done[id]&&!pr){G=blankG(p).map((f,i)=>f||(P.sol[i]?1:2));solved=true;base=store.done[id].t;hintsUsed=store.done[id].h}
+  hist=[];hint=null;hintStage=0;hintsUsed=pr?pr.h||0:0;runFrom=null;spent=(pr?pr.t||0:0)*1000;solved=false;bad.clear();stopAuto();
+  if(store.done[id]&&!pr){G=blankG(p).map((f,i)=>f||(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
   store.last=id;persist();
   $('pName').textContent=(p.type==='t'?'Tents · ':'')+p.name;$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1];$('note').textContent=T.note;
-  $('board').dataset.type=p.type;draw();coach();rules();
+  $('board').dataset.type=p.type;draw();coach();rules();runClock();info();
 }
 function saveProg(){if(!P||solved)return;store.prog[P.id]={g:G,t:secs(),h:hintsUsed};store.last=P.id;persist()}
-document.addEventListener('visibilitychange',()=>{if(!P||solved)return;if(document.visibilityState==='hidden'){base=secs();saveProg()}else t0=Date.now()});
+document.addEventListener('visibilitychange',()=>{if(!P||solved)return;if(document.visibilityState==='hidden'){pauseClock();saveProg()}else runClock()});
 function draw(){
   const b=$('board'),W=$('wrapb').clientWidth||360,maxC=T.clueCount(P,'c');
   let c=36,f=14;for(let k=0;k<3;k++){f=Math.max(12,Math.min(16,c*.5));c=Math.floor((Math.min(W,720)-T.rowClueW(P,f))/P.w);c=Math.max(16,Math.min(P.type==='t'?52:46,c))}
@@ -152,12 +156,12 @@ function paint(){
   ccEls.forEach((el,j)=>{const s=T.lineState(P,G,'c',j);el.classList.toggle('done',s==='done');el.classList.toggle('over',s==='over');el.classList.toggle('hl',hc.has(j))});
   $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();
 }
-function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${P.w}×${P.h} · ${fmt(secs())}`}
+function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${P.w}×${P.h} · <span class="clock" title="Time taken (minutes:seconds)">⏱ ${fmt(secs())}</span>`}
 setInterval(()=>{if(P&&!solved&&!$('play').hidden)info()},1000);
 function apply(changes,record=true){changes=changes.filter(([i])=>G[i]!==3);if(!changes.length)return;if(record)hist.push(changes.map(([i])=>[i,G[i]]));for(const[i,v]of changes)G[i]=v;
   bad.clear();if(!auto){hint=null;hintStage=0}const was=solved;checkSolved();paint();if(!auto||solved!==was){coach();rules()}saveProg()}
-function checkSolved(){if(solved)return;if(T.solved(P,G)){solved=true;base=secs();stopAuto();
-  store.done[P.id]={t:base,h:hintsUsed,d:Date.now()};delete store.prog[P.id];persist();G=G.map(v=>v===3?3:v===1?1:2)}}
+function checkSolved(){if(solved)return;if(T.solved(P,G)){pauseClock();solved=true;stopAuto();
+  store.done[P.id]={t:secs(),h:hintsUsed,d:Date.now()};delete store.prog[P.id];persist();G=G.map(v=>v===3?3:v===1?1:2)}}
 /* input: tap or drag; right-click, long-press or the second mode for the other mark */
 let drag=null,pressT=null;const b=$('board');
 b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -200,7 +204,7 @@ function nextHint(){if(solved)return;
   else{const h=hint;hint=null;hintStage=0;apply(h.cells);return}
   paint();coach();rules();saveProg()}
 function coach(){const c=$('coach');
-  if(solved){c.innerHTML=`<h2>Solved</h2><p>${esc(P.name)} in ${fmt(base)}${hintsUsed?` with ${hintsUsed} hint${hintsUsed>1?'s':''}`:', no hints'}.</p><div class="acts"><button class="btn pri" type="button" data-a="next">Next puzzle</button><a class="btn" href="#">All puzzles</a><button class="btn" type="button" data-a="again">Play again</button></div>`;pulse();return}
+  if(solved){c.innerHTML=`<h2>Solved</h2><p>${esc(P.name)} in ${fmt(secs())}${hintsUsed?` with ${hintsUsed} hint${hintsUsed>1?'s':''}`:', no hints'}.</p><div class="acts"><button class="btn pri" type="button" data-a="next">Next puzzle</button><a class="btn" href="#">All puzzles</a><button class="btn" type="button" data-a="again">Play again</button></div>`;pulse();return}
   if(!hint){c.innerHTML=`<h2>Stuck?</h2><p class="long">The first tap shows where to look and which rule to use. The second explains the reasoning and marks the squares. The third fills them in, or do it yourself.</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button><button class="btn" type="button" data-a="auto">Watch it solve</button></div>`;return}
   if(hint.stuck){c.innerHTML=`<h2>Stuck</h2><p>None of the rules can place another square from here.</p>`;return}
   if(hint.mistake){c.innerHTML=`<span class="rulebadge">Mistake</span><h2>Fix this first</h2><p>${esc(hint.text)}</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Clear it</button><button class="btn" type="button" data-a="dismiss">I'll fix it</button></div>`;pulse();return}
@@ -252,7 +256,7 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
   const sm=h.match(/^([ct])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':'t',sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
-  closeShare();stopAuto();if(P&&!solved){base=secs();saveProg()}
+  closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);
   $('home').hidden=!!m||h==='rules';$('play').hidden=!m;$('rulesView').hidden=h!=='rules';

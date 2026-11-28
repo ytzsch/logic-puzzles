@@ -221,3 +221,21 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 :root{--sea:#1f5f8b}
 @media(prefers-color-scheme:dark){:root{--sea:#2b7cb3}}
 .board[data-type=i] .cell.num,.board[data-type=i] .cell.num.x{background-image:none}
+/* Bridges: drawn board */
+:root{--water:#e3f0fa}
+@media(prefers-color-scheme:dark){:root{--water:#102231}}
+.board svg{display:block;margin:0 auto;max-width:100%;height:auto;touch-action:none;cursor:pointer;border-radius:10px}
+.bsvg .water{fill:var(--water)}
+.bsvg .dot{fill:color-mix(in srgb,var(--ink) 18%,transparent)}
+.br line{display:none;stroke:var(--ink);stroke-width:3.2;stroke-linecap:round}
+.br text{display:none;fill:var(--muted);font:700 1em Atkinson Hyperlegible,sans-serif;text-anchor:middle;dominant-baseline:central}
+.br[data-v="1"] .one,.br[data-v="2"] .two,.br[data-v="3"] .no{display:inline}
+.br.pv[data-p="1"] .one,.br.pv[data-p="2"] .two{display:inline;stroke:var(--acc);stroke-dasharray:7 5}
+.br.pv[data-p="2"] .one{display:none}
+.br.pv[data-p="3"] .no{display:inline;fill:var(--acc)}
+.br.bad line{stroke:var(--bad)}.br.bad .no{fill:var(--bad)}
+.isl circle{fill:var(--paper);stroke:var(--ink);stroke-width:2.2}
+.isl text{fill:var(--ink);font:800 1em Archivo,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.isl.done circle{fill:color-mix(in srgb,var(--done) 22%,var(--paper));stroke:var(--done)}
+.isl.over circle{stroke:var(--bad);stroke-width:3}.isl.over text{fill:var(--bad)}
+.isl.hl circle{stroke:#e0b800;stroke-width:5}

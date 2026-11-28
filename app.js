@@ -150,20 +150,48 @@ const TYPES={
     for(const isl of list)for(const c of isl.nums)st.set(c,isl.nums.length>1||isl.cells.length>P.num[c]?'over':isl.cells.length===P.num[c]&&isl.cells.every(x=>IS.nb4(P,x).every(j=>G[j]!==0))?'done':'');
     const pool=new Set(),w=P.w;for(let r=0;r+1<P.h;r++)for(let c=0;c+1<w;c++){const b=[r*w+c,r*w+c+1,(r+1)*w+c,(r+1)*w+c+1];if(b.every(i=>G[i]===1))b.forEach(i=>pool.add(i))}
     els.forEach((el,i)=>{if(P.num[i]){const v=st.get(i)||'';el.classList.toggle('done',v==='done');el.classList.toggle('over',v==='over')}el.classList.toggle('pool',pool.has(i))})},
-  code:P=>`i/${P.w}x${P.w}.${P.stars}.${P.s}`}
+  code:P=>`i/${P.w}x${P.w}.${P.stars}.${P.s}`},
+ h:{name:'Bridges',one:'bridges puzzle',pack:'bridges',sizes:[7,9,11],def:7,rules:BR.RULES,tools:null,svg:true,keep:true,
+  marks:'Bridges to build are dashed in blue; × marks a place with no bridge.',
+  howto:'Join the islands with bridges. Each number says how many bridges end at that island. Bridges run straight across the water, at most two between the same pair, never cross, and all the islands must join up.',
+  note:'Tap the water between two islands to cycle no bridge, one bridge, two bridges. Long-press or right-click to mark a place with no bridge.',
+  intro:'Join the islands with straight bridges, across or down. Each island\'s number is how many bridges end at it. Two islands can be joined by one bridge or two, but no more. Bridges can\'t cross each other or pass over an island, and in the end every island must be connected to every other. Every bridge can be worked out with these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=BR.dec(w,h,s);Object.assign(p,{type:'h',id,name,s,stars,cnt,init:new Array(p.br.length).fill(0),rows:[],cols:[]});
+    if(!cnt){const r=BR.rate(p);p.cnt=r.cnt;p.stars=stars||r.stars}return p},
+  wrong:(P,G,b)=>(G[b]===3&&P.sol[b]>0)||(G[b]>0&&G[b]<3&&G[b]>P.sol[b]),
+  mistake:(P,G,b)=>{const B=P.br[b],I=P.isl[B.a],J=P.isl[B.b],nm=X=>`the ${X.n} at row ${X.r+1}, column ${X.c+1}`;return G[b]===3?`Between ${nm(I)} and ${nm(J)} is marked as having no bridge, but it needs one`:`Between ${nm(I)} and ${nm(J)} there are more bridges than there should be`},
+  solved:(P,G)=>P.sol.every((v,b)=>(G[b]===3?0:G[b])===v),
+  left:(P,G)=>{const n=P.isl.filter((_,k)=>BR.rem(P,G,k)>0).length;return`${n} island${n===1?' still needs':'s still need'} bridges.`},
+  step(P,G){const s=BR.findStep(P,G.slice());if(!s)return null;const I=s.hlI||[],nm=X=>`the ${X.n} at row ${X.r+1}, column ${X.c+1}`;
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:[],hlI:I,title:I.length===1?`Look at ${nm(P.isl[I[0]])}`:'Look at the two marked islands'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  svgDraw(P,c){const cx=I=>I.c*c+c/2,cy=I=>I.r*c+c/2,o=c*0.11;let h=`<svg class="bsvg" viewBox="0 0 ${P.w*c} ${P.h*c}" width="${P.w*c}" height="${P.h*c}" style="font-size:${c*.42}px" role="img" aria-label="Bridges puzzle"><rect width="100%" height="100%" class="water"/>`;
+    for(let r=0;r<P.h;r++)for(let k=0;k<P.w;k++)h+=`<circle cx="${k*c+c/2}" cy="${r*c+c/2}" r="1.4" class="dot"/>`;
+    P.br.forEach((B,b)=>{const A=P.isl[B.a],Z=P.isl[B.b],x1=cx(A),y1=cy(A),x2=cx(Z),y2=cy(Z),dx=B.dir==='h'?0:o,dy=B.dir==='h'?o:0,mx=(x1+x2)/2,my=(y1+y2)/2;
+      h+=`<g class="br" id="br${b}"><line class="one" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="two a" x1="${x1-dx}" y1="${y1-dy}" x2="${x2-dx}" y2="${y2-dy}"/><line class="two b" x1="${x1+dx}" y1="${y1+dy}" x2="${x2+dx}" y2="${y2+dy}"/><text class="no" x="${mx}" y="${my}">×</text></g>`});
+    P.isl.forEach((I,k)=>{h+=`<g class="isl" id="is${k}"><circle cx="${cx(I)}" cy="${cy(I)}" r="${c*0.38}"/><text x="${cx(I)}" y="${cy(I)}">${I.n}</text></g>`});
+    return h+'</svg>'},
+  svgPaint(P,G,o){const pv=new Map((o.preview||[]).map(([b,v])=>[b,v]));
+    P.br.forEach((B,b)=>{const el=$('br'+b);if(!el)return;let v=G[b];const t=pv.get(b);el.dataset.v=v;el.classList.toggle('pv',t!=null);if(t!=null)el.dataset.p=t;el.classList.toggle('bad',o.bad.has(b))});
+    P.isl.forEach((I,k)=>{const el=$('is'+k),u=BR.rem(P,G,k);el.classList.toggle('done',u===0);el.classList.toggle('over',u<0);el.classList.toggle('hl',(o.hlI||[]).includes(k))})},
+  svgTap(P,G,x,y,long){let best=-1,bd=.45;const r=.38;
+    P.br.forEach((B,b)=>{const A=P.isl[B.a],Z=P.isl[B.b],ax=A.c+.5,ay=A.r+.5,zx=Z.c+.5,zy=Z.r+.5,L=Math.hypot(zx-ax,zy-ay);let t=((x-ax)*(zx-ax)+(y-ay)*(zy-ay))/(L*L);
+      if(t<r/L||t>1-r/L)return;const d=Math.hypot(ax+t*(zx-ax)-x,ay+t*(zy-ay)-y);if(d<bd){bd=d;best=b}});
+    if(best<0)return[];const v=G[best];return[[best,long?(v===3?0:3):(v===3?0:(v+1)%3)]]},
+  code:P=>`h/${P.w}x${P.h}.${P.stars}.${P.s}`}
 };
-const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS};
+const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR};
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([ntsblki])([1-5])-(\d+)$/);
+  let m=id.match(/^([ntsblkih])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([ntsblki])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([ntsblkih])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -189,7 +217,7 @@ $('levels').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='p/
 let worker=null;
 $('mkGo').onclick=()=>{const t=store.tab,l=+$('mkLevel').value;let n=+$('mkSize').value;
   if(t==='k'&&n>=6&&l>=4){n=5;$('mkSize').value='5';$('mkStatus').textContent='Tricky and Fiendish skyscrapers take too long to make on a phone at 6 × 6, so this one is 5 × 5. The puzzle list has bigger ones.'}
-  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3}}[t]||{},cap=maxAt[n];
+  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3}}[t]||{},cap=maxAt[n];
   if(cap&&l>cap){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than ${STARS[cap]}. Pick a bigger size.`;return}
   if(!(t==='k'&&n===5&&l>=4&&$('mkStatus').textContent.startsWith('Tricky')))$('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
   $('mkGo').disabled=true;
@@ -236,7 +264,10 @@ function drawFour(){
   for(let r=0;r<n;r++){parts.push(clue('kl'+r,P.left[r]));for(let j=0;j<n;j++){const i=r*n+j;parts.push(`<div class="cell ${j===n-1?'r5':''} ${r===n-1?'b5':''} ${j===0?'l0':''} ${r===0?'t0':''} ${P.lock[i]?'given':''}" data-i="${i}"></div>`)}parts.push(clue('kr'+r,P.right[r]))}
   parts.push('<div></div>');for(let j=0;j<n;j++)parts.push(clue('kb'+j,P.bottom[j]));parts.push('<div></div>');
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=[];ccEls=[];paint()}
-function draw(){if(T.four)return drawFour();
+let cellPx=40;
+function drawSvg(){const b=$('board'),W=$('wrapb').clientWidth||360,c=Math.max(24,Math.min(56,Math.floor(Math.min(W,680)/P.w)));cellPx=c;
+  b.style.display='block';b.style.gridTemplateColumns='';b.style.gridTemplateRows='';b.innerHTML=T.svgDraw(P,c);cellEls=[];rcEls=[];ccEls=[];paint()}
+function draw(){$('board').style.display='';if(T.svg)return drawSvg();if(T.four)return drawFour();
   const b=$('board'),W=$('wrapb').clientWidth||360,maxC=T.clueCount(P,'c');
   let c=36,f=14;for(let k=0;k<3;k++){f=Math.max(12,Math.min(16,c*.5));c=Math.floor((Math.min(W,720)-T.rowClueW(P,f))/P.w);c=Math.max(16,Math.min(P.type==='t'?52:46,c))}
   const rw=T.rowClueW(P,f),chh=maxC?Math.ceil(maxC*f*1.2+8):0;
@@ -250,6 +281,8 @@ function draw(){if(T.four)return drawFour();
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=P.rows.map((_,r)=>$('rc'+r));ccEls=P.cols.map((_,j)=>$('cc'+j));paint();
 }
 function paint(){
+  if(T.svg){T.svgPaint(P,G,{preview:hint&&hint.cells&&hintStage>=2&&!hint.mistake?hint.cells:null,bad:new Set([...bad,...(hint&&hint.mistake&&hintStage>=2?hint.cells.map(([i])=>i):[])]),hlI:hint&&!hint.mistake?hint.hlI:null,solved});
+    $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();return}
   const hr=new Set(),hc=new Set(),hl=new Set(),tf=new Map();
   if(hint&&hint.cells&&!hint.mistake){for(const[k,i]of hint.lines||[])(k==='r'?hr:hc).add(i);for(const i of hint.hl||[])hl.add(i)}
   if(hint&&hint.cells&&hintStage>=2)for(const[i,v]of hint.cells)tf.set(i,hint.mistake?-1:v);
@@ -274,7 +307,12 @@ function checkSolved(){if(solved)return;if(T.solved(P,G)){pauseClock();solved=tr
 /* input: tap or drag; right-click, long-press or the second mode for the other mark */
 let drag=null,pressT=null;const b=$('board');
 b.addEventListener('contextmenu',e=>e.preventDefault());
-b.addEventListener('pointerdown',e=>{const el=e.target.closest('.cell');if(!el||solved||locked(+el.dataset.i))return;e.preventDefault();stopAuto(true);
+let svgPress=null;
+b.addEventListener('pointerdown',e=>{if(!T.svg||solved)return;const sv=b.querySelector('svg');if(!sv)return;e.preventDefault();stopAuto(true);
+  const R0=sv.getBoundingClientRect();svgPress={x:(e.clientX-R0.left)/R0.width*P.w,y:(e.clientY-R0.top)/R0.height*P.h,right:e.button===2,long:false};
+  clearTimeout(pressT);pressT=setTimeout(()=>{if(svgPress){svgPress.long=true;navigator.vibrate?.(15);const s0=svgPress;svgPress=null;apply(T.svgTap(P,G,s0.x,s0.y,true))}},420)});
+addEventListener('pointerup',()=>{if(!svgPress)return;clearTimeout(pressT);const s0=svgPress;svgPress=null;apply(T.svgTap(P,G,s0.x,s0.y,s0.right))});
+b.addEventListener('pointerdown',e=>{if(T.svg)return;const el=e.target.closest('.cell');if(!el||solved||locked(+el.dataset.i))return;e.preventDefault();stopAuto(true);
   if(T.pad){sel=+el.dataset.i;paint();return}
   if(T.cycle){const i=+el.dataset.i,o=e.button===2?[0,2,1]:[0,1,2];apply([[i,o[(o.indexOf(G[i])+1)%3]]]);return}
   const i=+el.dataset.i,touchy=e.pointerType!=='mouse',tgt=(e.button===2||mode===2)?2:1;
@@ -302,7 +340,7 @@ $('rsNo').onclick=()=>{$('restartAsk').hidden=true};
 $('rsYes').onclick=()=>{$('restartAsk').hidden=true;delete store.prog[P.id];delete store.done[P.id];persist();openPuzzle(P.id)};
 $('check').onclick=()=>{bad.clear();G.forEach((_,i)=>{if(T.wrong(P,G,i))bad.add(i)});hint=null;hintStage=0;paint();
   const n=bad.size,left=G.filter(v=>!v).length;
-  $('coach').innerHTML=(n?`<h2>${n} mistake${n>1?'s':''}</h2><p>The squares outlined in red are wrong. Undo back past them, or fix them by hand.</p>`:`<h2>All correct so far</h2><p>Nothing marked is wrong. ${left} square${left===1?'':'s'} still to decide.</p>`)+
+  $('coach').innerHTML=(n?`<h2>${n} mistake${n>1?'s':''}</h2><p>The ${T.svg?'places':'squares'} outlined in red are wrong. Undo back past them, or fix them by hand.</p>`:`<h2>All correct so far</h2><p>Nothing marked is wrong. ${T.left?T.left(P,G):`${left} square${left===1?'':'s'} still to decide.`}</p>`)+
   `<div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button></div>`;pulse()};
 /* number pad (skyscrapers): tap a square, then a height; Rule out strikes heights off instead */
 let sel=-1,ruleMode=false,showHow=false;if(store.cand==null)store.cand=true;
@@ -389,7 +427,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shareBox').hidden)closeS
 $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shareBox').dataset.url);$('shCopy').textContent='Copied'}catch(e){$('shCopy').textContent='Copy failed: press and hold the link'}};
 $('shNative').onclick=async()=>{const d=$('shareBox').dataset;try{await navigator.share({title:'Logic Puzzles',text:d.name?`Try this ${d.kind}: ${d.name}`:'Logic puzzles with hints that explain the reasoning',url:d.url})}catch(e){}};
 /* a shared puzzle made on someone else's phone arrives in the link (#c/… nonogram, #t/… tents): keep a copy here */
-function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-zA-Z.]+)$/);if(!m)return null;const w=+m[1],h=+m[2];if(w<2||h<2||w>30||h>30)return null;let s=m[4];
+function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-zA-Z._-]+)$/);if(!m)return null;const w=+m[1],h=+m[2];if(w<2||h<2||w>30||h>30)return null;let s=m[4];
   if(t==='n'){if(!/^[0-9a-f]+$/.test(s))return null;s=s.split('').map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('').slice(0,w*h)}
   else if(t==='t'&&!/^[.ta]+$/.test(s))return null;
   else if(t==='s'&&(w!==h||!/^[a-jA-J]+$/.test(s)))return null;
@@ -397,8 +435,10 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   else if(t==='l'&&(w!==h||!/^[x0-4B.]+$/.test(s)))return null;
   else if(t==='k'&&(w!==h||!/^[1-9]+\.[0-9]+\.[01]+$/.test(s)||s.split('.')[0].length!==w*h))return null;
   else if(t==='i'&&(w!==h||!/^[x.1-9]+$/.test(s)))return null;
+  else if(t==='h'&&!/^[1-8-]+_[0-2]+$/.test(s))return null;
   else if(!TYPES[t])return null;
-  if(t!=='k'&&s.length!==w*h)return null;
+  if(t!=='k'&&t!=='h'&&s.length!==w*h)return null;
+  if(t==='h'&&s.split('_')[0].length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
   store.custom[id]={type:t,name:`Shared puzzle ${k}`,w,h,s,stars:+m[3],made:Date.now(),shared:true};persist();return id}
@@ -407,7 +447,7 @@ $('back').onclick=()=>{location.hash=''};
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([ctsblki])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([ctsblkih])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

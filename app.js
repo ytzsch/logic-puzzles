@@ -58,19 +58,33 @@ const TYPES={
   clue:(P,kind,k)=>`<span>${kind==='r'?P.rows[k]:P.cols[k]}</span>`,
   clueCount:()=>1,
   rowClueW:(P,f)=>Math.ceil(f*1.3+12),
-  code:P=>`t/${P.w}x${P.h}.${P.stars}.${P.s}`}
+  code:P=>`t/${P.w}x${P.h}.${P.stars}.${P.s}`},
+ s:{name:'Star battle',one:'star battle',pack:'stars',sizes:[5,6,8,10],def:6,rules:SB.RULES,tools:['★ Star','× Empty'],
+  howto:'Place stars so every row, every column and every coloured region has the same number: 1 star each on grids up to 9 × 9, 2 each on 10 × 10. Stars never touch, not even at a corner.',
+  note:'Tap to place a star. Long-press, right-click or switch to Empty to mark squares with no star; drag to mark a stretch.',
+  intro:'Every row, every column and every coloured region holds the same number of stars: 1 on grids up to 9 × 9, 2 on 10 × 10. Stars never touch each other, not even at a corner. Every square can be worked out using these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=SB.dec(w,s);const P={type:'s',id,name,w,h:w,s,sol:p.sol,reg:p.reg,k:p.k,stars,cnt,fixed:null,rows:[],cols:[]};
+    if(!cnt){const r=SB.rate(P);P.cnt=r.cnt;P.stars=stars||r.stars}return P},
+  wrong:(P,G,i)=>(G[i]===1&&!P.sol[i])||(G[i]===2&&P.sol[i]),
+  solved:(P,G)=>P.sol.every((s,i)=>s?G[i]===1:G[i]!==1),
+  step(P,G){const s=SB.findStep(P,G.slice());if(!s)return null;const hl=s.hl||[];
+    const regs=new Set(hl.map(i=>P.reg[i]));
+    const title=s.lines&&s.lines.length===1&&!hl.length?`Look at ${(s.lines[0][0]==='r'?'row ':'column ')+(s.lines[0][1]+1)}`:hl.length>1&&regs.size===1?`Look at the ${SB.COLOURS[[...regs][0]]} region`:hl.length===1?`Look at ${cellName(P.w,hl[0])}`:'Look at the marked squares';
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:s.lines||[],hl,title}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  code:P=>`s/${P.w}x${P.w}.${P.stars}.${P.s}`}
 };
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([nt])([1-5])-(\d+)$/);
+  let m=id.match(/^([nts])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([nt])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([nts])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -96,7 +110,7 @@ $('levels').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='p/
 let worker=null;
 $('mkGo').onclick=()=>{const t=store.tab,n=+$('mkSize').value,l=+$('mkLevel').value;
   if(n<=6&&l>2){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than Easy. Pick a bigger size.`;return}
-  $('mkStatus').textContent=(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
+  $('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
   $('mkGo').disabled=true;
   try{worker=worker||new Worker('worker.js')}catch(e){worker=null}
   const done=r=>{$('mkGo').disabled=false;if(!r){$('mkStatus').textContent='No puzzle found that time. Try again.';return}
@@ -105,7 +119,7 @@ $('mkGo').onclick=()=>{const t=store.tab,n=+$('mkSize').value,l=+$('mkLevel').va
     $('mkStatus').textContent=r.stars===l?'':`Closest found: ${STARS[r.stars]}.`;location.hash='p/'+id};
   const seed=Date.now()%2147483000+1;
   if(worker){worker.onmessage=e=>done(e.data.result);worker.postMessage({type:t,n,level:l,seed})}
-  else setTimeout(()=>done(t==='t'?TN.generate(n,l,seed):NG.generate(n,l,seed)),20)};
+  else setTimeout(()=>done(t==='t'?TN.generate(n,l,seed):t==='s'?SB.generate(n,l,seed):NG.generate(n,l,seed)),20)};
 /* install */
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('install').hidden=false;$('installHint').hidden=true});
@@ -127,7 +141,7 @@ async function openPuzzle(id){
   hist=[];hint=null;hintStage=0;hintsUsed=pr?pr.h||0:0;runFrom=null;spent=(pr?pr.t||0:0)*1000;solved=false;bad.clear();stopAuto();
   if(store.done[id]&&!pr){G=blankG(p).map((f,i)=>f||(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
   store.last=id;persist();
-  $('pName').textContent=(p.type==='t'?'Tents · ':'')+p.name;$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1];$('note').textContent=T.note;
+  $('pName').textContent=(p.type==='t'?'Tents · ':p.type==='s'?'Star battle · ':'')+p.name;$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1];$('note').textContent=T.note;
   $('board').dataset.type=p.type;draw();coach();rules();runClock();info();
 }
 function saveProg(){if(!P||solved)return;store.prog[P.id]={g:G,t:secs(),h:hintsUsed};store.last=P.id;persist()}
@@ -135,14 +149,14 @@ document.addEventListener('visibilitychange',()=>{if(!P||solved)return;if(docume
 function draw(){
   const b=$('board'),W=$('wrapb').clientWidth||360,maxC=T.clueCount(P,'c');
   let c=36,f=14;for(let k=0;k<3;k++){f=Math.max(12,Math.min(16,c*.5));c=Math.floor((Math.min(W,720)-T.rowClueW(P,f))/P.w);c=Math.max(16,Math.min(P.type==='t'?52:46,c))}
-  const rw=T.rowClueW(P,f),chh=Math.ceil(maxC*f*1.2+8);
+  const rw=T.rowClueW(P,f),chh=maxC?Math.ceil(maxC*f*1.2+8):0;
   b.style.gridTemplateColumns=`${rw}px repeat(${P.w},${c}px)`;b.style.gridTemplateRows=`${chh}px repeat(${P.h},${c}px)`;b.style.fontSize=f+'px';
   const parts=['<div></div>'];
   for(let j=0;j<P.w;j++)parts.push(`<div class="cc" id="cc${j}">${T.clue(P,'c',j)}</div>`);
   for(let r=0;r<P.h;r++){parts.push(`<div class="rc" id="rc${r}">${T.clue(P,'r',r)}</div>`);
-    for(let j=0;j<P.w;j++){const five=P.type==='n';
-      const k=[(five&&(j+1)%5===0)||j===P.w-1?'r5':'',(five&&(r+1)%5===0)||r===P.h-1?'b5':'',j===0?'l0':'',r===0?'t0':'',P.fixed&&P.fixed[ix(r,j)]?'tree':''].join(' ');
-      parts.push(`<div class="cell ${k}" data-i="${ix(r,j)}"></div>`)}}
+    for(let j=0;j<P.w;j++){const five=P.type==='n',i=ix(r,j),R=P.reg;
+      const k=[(five&&(j+1)%5===0)||j===P.w-1||(R&&R[i]!==R[i+1])?'r5':'',(five&&(r+1)%5===0)||r===P.h-1||(R&&r<P.h-1&&R[i]!==R[i+P.w])?'b5':'',j===0?'l0':'',r===0?'t0':'',P.fixed&&P.fixed[i]?'tree':''].join(' ');
+      parts.push(`<div class="cell ${k}" data-i="${i}"${R?` style="--rg:var(--rg${R[i]})"`:''}></div>`)}}
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=P.rows.map((_,r)=>$('rc'+r));ccEls=P.cols.map((_,j)=>$('cc'+j));paint();
 }
 function paint(){
@@ -156,7 +170,7 @@ function paint(){
   ccEls.forEach((el,j)=>{const s=T.lineState(P,G,'c',j);el.classList.toggle('done',s==='done');el.classList.toggle('over',s==='over');el.classList.toggle('hl',hc.has(j))});
   $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();
 }
-function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${P.w}×${P.h} · <span class="clock" title="Time taken (minutes:seconds)">⏱ ${fmt(secs())}</span>`}
+function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${P.w}×${P.h}${P.k?` · ${P.k} each`:''} · <span class="clock" title="Time taken (minutes:seconds)">⏱ ${fmt(secs())}</span>`}
 setInterval(()=>{if(P&&!solved&&!$('play').hidden)info()},1000);
 function apply(changes,record=true){changes=changes.filter(([i])=>G[i]!==3);if(!changes.length)return;if(record)hist.push(changes.map(([i])=>[i,G[i]]));for(const[i,v]of changes)G[i]=v;
   bad.clear();if(!auto){hint=null;hintStage=0}const was=solved;checkSolved();paint();if(!auto||solved!==was){coach();rules()}saveProg()}
@@ -208,7 +222,7 @@ function coach(){const c=$('coach');
   if(!hint){c.innerHTML=`<h2>Stuck?</h2><p class="long">The first tap shows where to look and which rule to use. The second explains the reasoning and marks the squares. The third fills them in, or do it yourself.</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button><button class="btn" type="button" data-a="auto">Watch it solve</button></div>`;return}
   if(hint.stuck){c.innerHTML=`<h2>Stuck</h2><p>None of the rules can place another square from here.</p>`;return}
   if(hint.mistake){c.innerHTML=`<span class="rulebadge">Mistake</span><h2>Fix this first</h2><p>${esc(hint.text)}</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Clear it</button><button class="btn" type="button" data-a="dismiss">I'll fix it</button></div>`;pulse();return}
-  const R=T.rules[hint.lv],marks=P.type==='t'?'A dot marks a tent, × marks grass.':'A dot marks a square to fill, × one to cross.';
+  const R=T.rules[hint.lv],marks=P.type==='t'?'A dot marks a tent, × marks grass.':P.type==='s'?'A dot marks a star, × an empty square.':'A dot marks a square to fill, × one to cross.';
   c.innerHTML=`<span class="rulebadge">${hint.lv}. ${R.name}</span><h2>${esc(hint.title)}</h2>`+
     (hintStage===1?`<p>The <b>${R.name}</b> rule finds something here. ${esc(R.text)}</p>`:`<p>${esc(hint.text)}</p><p class="note long">${marks}</p>`)+
     (auto?`<div class="acts"><button class="btn" type="button" data-a="stop">Stop</button></div>`:
@@ -245,9 +259,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shareBox').hidden)closeS
 $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shareBox').dataset.url);$('shCopy').textContent='Copied'}catch(e){$('shCopy').textContent='Copy failed: press and hold the link'}};
 $('shNative').onclick=async()=>{const d=$('shareBox').dataset;try{await navigator.share({title:'Logic Puzzles',text:d.name?`Try this ${d.kind}: ${d.name}`:'Logic puzzles with hints that explain the reasoning',url:d.url})}catch(e){}};
 /* a shared puzzle made on someone else's phone arrives in the link (#c/… nonogram, #t/… tents): keep a copy here */
-function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-f.ta]+)$/);if(!m)return null;const w=+m[1],h=+m[2];if(w<2||h<2||w>30||h>30)return null;let s=m[4];
+function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-zA-Z.]+)$/);if(!m)return null;const w=+m[1],h=+m[2];if(w<2||h<2||w>30||h>30)return null;let s=m[4];
   if(t==='n'){if(!/^[0-9a-f]+$/.test(s))return null;s=s.split('').map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('').slice(0,w*h)}
-  else if(!/^[.ta]+$/.test(s))return null;
+  else if(t==='t'&&!/^[.ta]+$/.test(s))return null;
+  else if(t==='s'&&(w!==h||!/^[a-jA-J]+$/.test(s)))return null;
   if(s.length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
@@ -255,7 +270,7 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([ct])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':'t',sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([cts])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

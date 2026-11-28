@@ -376,6 +376,8 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
   store.custom[id]={type:t,name:`Shared puzzle ${k}`,w,h,s,stars:+m[3],made:Date.now(),shared:true};persist();return id}
+/* the back button in the puzzle's top bar returns to the puzzle list */
+$('back').onclick=()=>{location.hash=''};
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);

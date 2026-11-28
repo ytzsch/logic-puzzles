@@ -177,3 +177,31 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .board[data-type=l] .cell.wall.hl{box-shadow:inset 0 0 0 3px var(--mark)}
 .board[data-type=l].solved .cell.x{background-image:none}
 .types{flex-wrap:wrap}
+/* Skyscrapers: clues on four sides, heights, possible heights, number pad */
+.kc{display:grid;place-items:center;font-weight:800;font-family:Archivo,system-ui,sans-serif;color:var(--ink);border-radius:8px}
+.kc.done{color:var(--muted);opacity:.55}
+.kc.over{color:var(--bad)}
+.kc.hl{background:var(--mark);color:var(--markink);opacity:1}
+.board[data-type=k] .cell{display:grid;place-items:center;border-color:var(--line);color:var(--acc)}
+.board[data-type=k] .cell b{font:800 1.25em/1 Archivo,system-ui,sans-serif}
+.board[data-type=k] .cell.given{background:var(--panel);color:var(--ink);cursor:default}
+.board[data-type=k] .cell b.ghost{opacity:.45;outline:3px dashed var(--acc);outline-offset:4px;border-radius:4px}
+.board[data-type=k] .cell.sel{box-shadow:inset 0 0 0 3px var(--acc)}
+.board[data-type=k] .cell.hl{background:color-mix(in srgb,var(--mark) 40%,var(--paper))}
+.board[data-type=k] .cell.given.hl{background:color-mix(in srgb,var(--mark) 55%,var(--panel))}
+.cands{display:grid;grid-template-columns:repeat(3,1fr);width:86%;height:86%;align-items:center;justify-items:center;font-size:.48em;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.cands i{font-style:normal}
+.cands i.gone{color:var(--bad);text-decoration:line-through;text-decoration-thickness:2px;font-weight:700}
+.pad{max-width:520px;margin:12px auto 0;display:grid;gap:10px}
+.padNums{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pk{min-width:46px;justify-content:center;font:800 20px Archivo,system-ui,sans-serif}
+.pk.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.pk.out{text-decoration:line-through;color:var(--bad);border-color:var(--bad)}
+.padRow{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.chk input{width:20px;height:20px}
+#ruleOut[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cands{grid-template-columns:repeat(var(--cc,3),1fr)}
+.padNums{gap:4px}
+.pk{min-width:40px;padding:0 8px}
+@media(max-width:600px){.pad{margin-top:8px;gap:6px}.padRow .btn{min-height:40px}}

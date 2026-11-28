@@ -31,6 +31,7 @@
       <button type="button" class="type" role="tab" data-type="s">Star battle</button>
       <button type="button" class="type" role="tab" data-type="b">Binary</button>
       <button type="button" class="type" role="tab" data-type="l">Light up</button>
+      <button type="button" class="type" role="tab" data-type="k">Skyscrapers</button>
     </div>
   </header>
   <div class="page">
@@ -78,6 +79,13 @@
         <button class="btn" id="restart" type="button">Restart</button>
       </div>
       <div class="wrapb" id="wrapb"><div class="board" id="board"></div></div>
+      <div class="pad" id="pad" hidden>
+        <div class="padNums" id="padNums"></div>
+        <div class="padRow">
+          <button type="button" class="btn" id="ruleOut" aria-pressed="false">✎ Rule out</button>
+          <label class="chk"><input type="checkbox" id="showCand"> Show possible heights</label>
+        </div>
+      </div>
       <p class="note center" id="note"></p>
     </div>
     <aside class="coachside">
@@ -124,6 +132,7 @@
 <script src="stars.js"></script>
 <script src="binary.js"></script>
 <script src="lightup.js"></script>
+<script src="sky.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -178,20 +178,54 @@ const TYPES={
     P.br.forEach((B,b)=>{const A=P.isl[B.a],Z=P.isl[B.b],ax=A.c+.5,ay=A.r+.5,zx=Z.c+.5,zy=Z.r+.5,L=Math.hypot(zx-ax,zy-ay);let t=((x-ax)*(zx-ax)+(y-ay)*(zy-ay))/(L*L);
       if(t<r/L||t>1-r/L)return;const d=Math.hypot(ax+t*(zx-ax)-x,ay+t*(zy-ay)-y);if(d<bd){bd=d;best=b}});
     if(best<0)return[];const v=G[best];return[[best,long?(v===3?0:3):(v===3?0:(v+1)%3)]]},
-  code:P=>`h/${P.w}x${P.h}.${P.stars}.${P.s}`}
+  code:P=>`h/${P.w}x${P.h}.${P.stars}.${P.s}`},
+ y:{name:'Galaxies',one:'galaxies puzzle',pack:'galaxies',sizes:[5,7,10],def:7,rules:GX.RULES,tools:null,svg:true,keep:true,
+  marks:'Squares to add are outlined in blue and tinted in the galaxy\'s colour.',
+  howto:'Split the grid into galaxies, one around each dot. Every galaxy looks exactly the same when turned half a turn around its dot, and every square belongs to a galaxy.',
+  note:'Tap a dot to pick its galaxy, then tap squares to add them; the mirror-image square comes too. Tap a square again, or long-press it, to take it out.',
+  intro:'Divide the whole grid into galaxies, each containing exactly one dot. A galaxy must look exactly the same after half a turn around its dot, so every square in it has a mirror image on the opposite side of the dot. Dots can sit in a square, on the edge between two squares, or on a corner. Every square can be worked out with these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=GX.dec(w,h,s),r=GX.solve(p),P={type:'y',id,name,w,h,s,dots:p.dots,sol:r.g,stars,cnt,init:new Array(w*h).fill(0),rows:[],cols:[],sel:null};
+    if(!cnt){const q=GX.rate(p);P.cnt=q.cnt;P.stars=stars||q.stars}return P},
+  wrong:(P,G,i)=>G[i]>0&&G[i]!==P.sol[i],
+  mistake:(P,G,i)=>`The square at ${cellName(P.w,i)} is in the wrong galaxy`,
+  solved:(P,G)=>G.every((v,i)=>v===P.sol[i]),
+  left:(P,G)=>{const n=G.filter(v=>!v).length;return`${n} square${n===1?'':'s'} still to place.`},
+  step(P,G){const s=GX.findStep(P,G.slice());if(!s)return null;const h=s.hl||[];
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:h,dot:s.dot,title:h.length===1?`Look at ${cellName(P.w,h[0])}`:'Look at the marked dot'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  colour(k,alpha){const dark=matchMedia('(prefers-color-scheme: dark)').matches,hue=Math.round(k*137.508)%360;return dark?`hsla(${hue},45%,34%,${alpha||1})`:`hsla(${hue},75%,84%,${alpha||1})`},
+  svgDraw(P,c){let h=`<svg class="gsvg" viewBox="0 0 ${P.w*c} ${P.h*c}" width="${P.w*c}" height="${P.h*c}" role="img" aria-label="Galaxies puzzle">`;
+    for(let i=0;i<P.w*P.h;i++)h+=`<rect class="gc" id="gc${i}" x="${i%P.w*c}" y="${Math.floor(i/P.w)*c}" width="${c}" height="${c}"/>`;
+    for(let i=0;i<P.w*P.h;i++){const x=i%P.w*c,y=Math.floor(i/P.w)*c;if(i%P.w<P.w-1)h+=`<line class="ew" id="er${i}" x1="${x+c}" y1="${y}" x2="${x+c}" y2="${y+c}"/>`;if(Math.floor(i/P.w)<P.h-1)h+=`<line class="ew" id="eb${i}" x1="${x}" y1="${y+c}" x2="${x+c}" y2="${y+c}"/>`}
+    h+=`<rect class="frame" x="1" y="1" width="${P.w*c-2}" height="${P.h*c-2}"/>`;
+    P.dots.forEach(([X,Y],k)=>{h+=`<circle class="gd" id="gd${k}" cx="${X*c/2}" cy="${Y*c/2}" r="${Math.max(6,c*.17)}"/>`});
+    return h+'</svg>'},
+  svgPaint(P,G,o){const pv=new Map((o.preview||[]).map(([i,v])=>[i,v])),hl=new Set(o.hl||[]),T=TYPES.y;
+    for(let i=0;i<P.w*P.h;i++){const el=$('gc'+i);if(!el)return;const v=G[i],t=pv.get(i);
+      el.style.fill=v?T.colour(v-1):t?T.colour(t-1,.45):'';el.classList.toggle('pv',t!=null);el.classList.toggle('bad',o.bad.has(i));el.classList.toggle('hl',hl.has(i));
+      const R=$('er'+i),B=$('eb'+i);if(R)R.classList.toggle('wall',!!(v&&G[i+1]&&v!==G[i+1]));if(B)B.classList.toggle('wall',!!(v&&G[i+P.w]&&v!==G[i+P.w]))}
+    P.dots.forEach((_,k)=>{const d=$('gd'+k);d.classList.toggle('sel',P.sel===k&&!o.solved);d.classList.toggle('hl',o.dot===k);d.style.fill=P.sel===k?T.colour(k):''})},
+  svgTap(P,G,x,y,long){let near=-1,bd=.32;P.dots.forEach(([X,Y],k)=>{const d=Math.hypot(X/2-x,Y/2-y);if(d<bd){bd=d;near=k}});
+    if(near>=0&&!long){P.sel=P.sel===near?null:near;paint();return[]}
+    const c=Math.floor(x),r=Math.floor(y);if(c<0||c>=P.w||r<0||r>=P.h)return[];const i=r*P.w+c;
+    const mir=k=>GX.mirror(P,i,k);
+    if(long||(P.sel!=null&&G[i]===P.sel+1)){const k=G[i]-1;if(k<0)return[];const m=mir(k),out=[[i,0]];if(m>=0&&m!==i&&G[m]===k+1)out.push([m,0]);return out}
+    if(P.sel==null){if(G[i]){P.sel=G[i]-1;paint();return[]}$('note').textContent='Tap a dot first to pick its galaxy, then tap squares to add them.';return[]}
+    const k=P.sel,m=mir(k),out=[[i,k+1]];if(m>=0&&m!==i)out.push([m,k+1]);return out},
+  code:P=>`y/${P.w}x${P.h}.${P.stars}.${P.s}`}
 };
-const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR};
+const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR,y:GX};
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([ntsblkih])([1-5])-(\d+)$/);
+  let m=id.match(/^([ntsblkihy])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([ntsblkih])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([ntsblkihy])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -217,7 +251,7 @@ $('levels').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='p/
 let worker=null;
 $('mkGo').onclick=()=>{const t=store.tab,l=+$('mkLevel').value;let n=+$('mkSize').value;
   if(t==='k'&&n>=6&&l>=4){n=5;$('mkSize').value='5';$('mkStatus').textContent='Tricky and Fiendish skyscrapers take too long to make on a phone at 6 × 6, so this one is 5 × 5. The puzzle list has bigger ones.'}
-  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3}}[t]||{},cap=maxAt[n];
+  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3},y:{5:2}}[t]||{},cap=maxAt[n];
   if(cap&&l>cap){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than ${STARS[cap]}. Pick a bigger size.`;return}
   if(!(t==='k'&&n===5&&l>=4&&$('mkStatus').textContent.startsWith('Tricky')))$('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
   $('mkGo').disabled=true;
@@ -281,7 +315,7 @@ function draw(){$('board').style.display='';if(T.svg)return drawSvg();if(T.four)
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=P.rows.map((_,r)=>$('rc'+r));ccEls=P.cols.map((_,j)=>$('cc'+j));paint();
 }
 function paint(){
-  if(T.svg){T.svgPaint(P,G,{preview:hint&&hint.cells&&hintStage>=2&&!hint.mistake?hint.cells:null,bad:new Set([...bad,...(hint&&hint.mistake&&hintStage>=2?hint.cells.map(([i])=>i):[])]),hlI:hint&&!hint.mistake?hint.hlI:null,solved});
+  if(T.svg){T.svgPaint(P,G,{preview:hint&&hint.cells&&hintStage>=2&&!hint.mistake?hint.cells:null,bad:new Set([...bad,...(hint&&hint.mistake&&hintStage>=2?hint.cells.map(([i])=>i):[])]),hlI:hint&&!hint.mistake?hint.hlI:null,hl:hint&&!hint.mistake?hint.hl:null,dot:hint&&!hint.mistake?hint.dot:null,solved});
     $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();return}
   const hr=new Set(),hc=new Set(),hl=new Set(),tf=new Map();
   if(hint&&hint.cells&&!hint.mistake){for(const[k,i]of hint.lines||[])(k==='r'?hr:hc).add(i);for(const i of hint.hl||[])hl.add(i)}
@@ -436,8 +470,9 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   else if(t==='k'&&(w!==h||!/^[1-9]+\.[0-9]+\.[01]+$/.test(s)||s.split('.')[0].length!==w*h))return null;
   else if(t==='i'&&(w!==h||!/^[x.1-9]+$/.test(s)))return null;
   else if(t==='h'&&!/^[1-8-]+_[0-2]+$/.test(s))return null;
+  else if(t==='y'&&(!/^[0-9a-z]+$/.test(s)||s.length%2))return null;
   else if(!TYPES[t])return null;
-  if(t!=='k'&&t!=='h'&&s.length!==w*h)return null;
+  if(t!=='k'&&t!=='h'&&t!=='y'&&s.length!==w*h)return null;
   if(t==='h'&&s.split('_')[0].length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
@@ -447,7 +482,7 @@ $('back').onclick=()=>{location.hash=''};
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([ctsblkih])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([ctsblkihy])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

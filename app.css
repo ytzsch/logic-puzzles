@@ -239,3 +239,14 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .isl.done circle{fill:color-mix(in srgb,var(--done) 22%,var(--paper));stroke:var(--done)}
 .isl.over circle{stroke:var(--bad);stroke-width:3}.isl.over text{fill:var(--bad)}
 .isl.hl circle{stroke:#e0b800;stroke-width:5}
+/* Galaxies */
+.gsvg .gc{fill:var(--paper);stroke:none}
+.gsvg .gc.pv{stroke:var(--acc);stroke-width:3;stroke-dasharray:6 4}
+.gsvg .gc.bad{stroke:var(--bad);stroke-width:3}
+.gsvg .gc.hl{stroke:#e0b800;stroke-width:4}
+.gsvg .ew{stroke:var(--line);stroke-width:1}
+.gsvg .ew.wall{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.gsvg .frame{fill:none;stroke:var(--ink);stroke-width:3}
+.gsvg .gd{fill:var(--paper);stroke:var(--ink);stroke-width:2.5}
+.gsvg .gd.sel{stroke-width:4;r:11px}
+.gsvg .gd.hl{stroke:#e0b800;stroke-width:5}

@@ -1,12 +1,12 @@
 # Logic puzzles
 
-Logic puzzles with hints that explain the reasoning, so you learn the rules instead of just getting the answer. Nonograms, Tents, Star battle, Binary, Light up, Skyscrapers, Islands and Bridges, with Galaxies and Loop to follow.
+Logic puzzles with hints that explain the reasoning, so you learn the rules instead of just getting the answer. Nonograms, Tents, Star battle, Binary, Light up, Skyscrapers, Islands, Bridges and Galaxies, with Loop to follow.
 
 Site: https://ytzsch.github.io/logic-puzzles/
 
 - **Library**: a tab per puzzle type. 200 of each type in five star levels (`pack/`), three picture nonograms, and new puzzles made on the phone at a chosen size and level. Progress is kept on the device.
 - **Hints** come in three taps: where to look and which rule; the reasoning, with the squares marked; then fill it in. Mistakes are pointed out first. **Watch it solve** steps through the rest.
-- **Share**: a QR code and link for the app (home page) or for one puzzle (in the player). A puzzle made on a phone travels in the link itself (`#c/<w>x<h>.<stars>.<hex>` for nonograms, `#t/<w>x<h>.<stars>.<squares>` for tents, `#s/…` star battles, `#b/…` binary, `#l/…` light up, `#k/…` skyscrapers, `#i/…` islands, `#h/…` bridges) and is saved on the other phone when opened.
+- **Share**: a QR code and link for the app (home page) or for one puzzle (in the player). A puzzle made on a phone travels in the link itself (`#c/<w>x<h>.<stars>.<hex>` for nonograms, `#t/<w>x<h>.<stars>.<squares>` for tents, `#s/…` star battles, `#b/…` binary, `#l/…` light up, `#k/…` skyscrapers, `#i/…` islands, `#h/…` bridges, `#y/…` galaxies) and is saved on the other phone when opened.
 - **App**: installable (add to home screen) and works offline (`sw.js`, `manifest.webmanifest`).
 
 ## The rules
@@ -20,6 +20,7 @@ Every hint uses the easiest rule that finds something.
 - Skyscrapers: 1 Clue limits, 2 Singles, 3 Pairs, 4 Line arrangements, 5 What if…. Tap a square then a height on the pad; Rule out strikes heights off; possible heights shown small (can be turned off). Hints can rule heights out as well as place them.
 - Islands: 1 Ones and gaps, 2 Finished island, 3 No 2×2 sea, 4 Out of reach, 5 Only way out, 6 What if…. Shade sea; dots for island.
 - Bridges: 1 Finished and crossing, 2 Just enough room, 3 At least one, 4 Don't cut off, 5 What if…. Drawn board: tap the water between islands to cycle 0/1/2 bridges; long-press marks no bridge.
+- Galaxies: 1 Dot and mirror, 2 Off the edge, 3 Mirror taken, 4 Cut off, 5 What if…. Tap a dot to pick its galaxy, then squares; the mirror square is added too.
 - Light up: 1 Numbers, 2 Only one way to light it, 3 Number options (incl. squares every option lights), 4 Leaves a square dark, 5 What if….
 
 ## Files
@@ -31,8 +32,9 @@ Every hint uses the easiest rule that finds something.
 - `sky.js`: skyscrapers (cell codes: height, 0 empty, or negative = bitmask of ruled-out heights; the generator adds starting buildings where the rules get stuck, then removes clues and buildings while they can still solve it)
 - `islands.js`: islands (the generator grows islands to break up every 2×2 of sea while keeping the sea joined, then keeps the puzzle only if the rules solve it)
 - `bridges.js`: bridges (state per possible bridge: 0, 1, 2 or 3 = no bridge; the generator grows islands outwards, adds extra bridges to make loops, and keeps the puzzle if the rules solve it)
+- `galaxies.js`: galaxies (dots stored in half-square units; the answer is worked out by the solver when a puzzle opens)
 - `binary.js`, `lightup.js`: the same for Binary and Light up (generators carve givens or numbers away while the rules can still solve the puzzle)
 - `worker.js` runs the generators in the background
 - `qrcode.js`: QR code generator (Kazuhiko Arase, MIT licence)
-- `tools/make-pack.js`, `tools/make-tents.js`, `tools/make-stars.js`, `tools/make-binary.js`, `tools/make-lightup.js`, `tools/make-sky.js`, `tools/make-islands.js` and `tools/make-bridges.js`: make the puzzle packs, one level at a time: `node tools/make-pack.js <level> <count>`
+- `tools/make-pack.js`, `tools/make-tents.js`, `tools/make-stars.js`, `tools/make-binary.js`, `tools/make-lightup.js`, `tools/make-sky.js`, `tools/make-islands.js`, `tools/make-bridges.js` and `tools/make-galaxies.js`: make the puzzle packs, one level at a time: `node tools/make-pack.js <level> <count>`
 - `.github/workflows/pages.yml`: deploys to GitHub Pages on every push to main

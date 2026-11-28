@@ -18,7 +18,7 @@ jobs:
       - name: Gather the site
         run: |
           mkdir _site
-          cp index.html app.css app.js engine.js tents.js stars.js worker.js qrcode.js sw.js manifest.webmanifest _site/
+          cp index.html app.css app.js engine.js tents.js stars.js binary.js lightup.js worker.js qrcode.js sw.js manifest.webmanifest _site/
           cp -r pack icons _site/
       - name: Stamp the version
         run: |

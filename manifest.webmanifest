@@ -1,7 +1,7 @@
 {
   "name": "Logic Puzzles",
   "short_name": "Logic",
-  "description": "Nonograms, Tents and Star battle with hints that explain the reasoning. Graded by stars, works offline.",
+  "description": "Nonograms, Tents, Star battle, Binary and Light up with hints that explain the reasoning. Graded by stars, works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -25,7 +25,7 @@ const runs=a=>{const r=[];let n=0;for(const v of a){if(v===1)n++;else if(n){r.pu
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 /* ---------- puzzle types ---------- */
 const TYPES={
- n:{name:'Nonograms',one:'nonogram',pack:'nonogram',sizes:[5,10,15],def:10,rules:NG.RULES,tools:['■ Fill','× Cross'],
+ n:{name:'Nonograms',one:'nonogram',pack:'nonogram',sizes:[5,10,15],def:10,rules:NG.RULES,tools:['■ Fill','× Cross'],words:['filled','empty'],marks:'A dot marks a square to fill, × one to cross.',
   howto:'Fill squares to match the clues: each number is a block of filled squares, in order, with at least one gap between blocks.',
   note:'Tap or drag to fill. Long-press, right-click or switch to Cross to mark squares you know are empty.',
   intro:"A nonogram's clues give the lengths of the filled blocks in each row and column, in order, with at least one empty square between blocks. Every square can be worked out from the clues, one line at a time, using these five rules. Hints always use the easiest rule that finds something.",
@@ -42,12 +42,12 @@ const TYPES={
   clueCount:(P,kind)=>Math.max(1,...(kind==='r'?P.rows:P.cols).map(c=>c.length)),
   rowClueW:(P,f)=>Math.ceil(Math.max(...P.rows.map(r=>(r.length?r:[0]).reduce((a,x)=>a+String(x).length*.62*f+.42*f,0)))+10),
   code:P=>{let hex='';const b=P.sol.join('');for(let i=0;i<b.length;i+=4)hex+=parseInt(b.slice(i,i+4).padEnd(4,'0'),2).toString(16);return`c/${P.w}x${P.h}.${P.stars}.${hex}`}},
- t:{name:'Tents',one:'tents puzzle',pack:'tents',sizes:[6,8,10,12],def:8,rules:TN.RULES,tools:['▲ Tent','× Grass'],
+ t:{name:'Tents',one:'tents puzzle',pack:'tents',sizes:[6,8,10,12],def:8,rules:TN.RULES,tools:['▲ Tent','× Grass'],words:['as a tent','as grass'],marks:'A dot marks a tent, × marks grass.',
   howto:'Put a tent next to every tree (left, right, above or below), one tent per tree. Tents never touch, not even corner to corner. The numbers say how many tents are in each row and column.',
   note:'Tap to place a tent. Long-press, right-click or switch to Grass to mark grass; drag to mark a whole stretch.',
   intro:'Put one tent beside each tree (left, right, above or below); each tree has its own tent. Tents never touch each other, not even corner to corner. The numbers give how many tents are in each row and column. Every square can be worked out using these six rules, and hints always use the easiest one that finds something.',
   build(id,name,w,h,s,stars,cnt){const p=TN.dec(w,h,s);if(!cnt){const r=TN.rate(p);cnt=r.cnt;stars=stars||r.stars}
-    return{type:'t',id,name,w,h,s,sol:p.sol,tree:p.tree,rows:p.rows,cols:p.cols,stars,cnt,fixed:p.tree}},
+    return{type:'t',id,name,w,h,s,sol:p.sol,tree:p.tree,rows:p.rows,cols:p.cols,stars,cnt,fixed:p.tree,init:p.tree.map(t=>t?3:0),lock:p.tree}},
   wrong:(P,G,i)=>(G[i]===1&&!P.sol[i])||(G[i]===2&&P.sol[i]),
   solved:(P,G)=>P.sol.every((s,i)=>s?G[i]===1:G[i]!==1),
   step(P,G){const s=TN.findStep({w:P.w,h:P.h,tree:P.tree,rows:P.rows,cols:P.cols},G.slice());if(!s)return null;
@@ -59,7 +59,7 @@ const TYPES={
   clueCount:()=>1,
   rowClueW:(P,f)=>Math.ceil(f*1.3+12),
   code:P=>`t/${P.w}x${P.h}.${P.stars}.${P.s}`},
- s:{name:'Star battle',one:'star battle',pack:'stars',sizes:[5,6,8,10],def:6,rules:SB.RULES,tools:['★ Star','× Empty'],
+ s:{name:'Star battle',one:'star battle',pack:'stars',sizes:[5,6,8,10],def:6,rules:SB.RULES,tools:['★ Star','× Empty'],words:['as a star','empty'],marks:'A dot marks a star, × an empty square.',
   howto:'Place stars so every row, every column and every coloured region has the same number: 1 star each on grids up to 9 × 9, 2 each on 10 × 10. Stars never touch, not even at a corner.',
   note:'Tap to place a star. Long-press, right-click or switch to Empty to mark squares with no star; drag to mark a stretch.',
   intro:'Every row, every column and every coloured region holds the same number of stars: 1 on grids up to 9 × 9, 2 on 10 × 10. Stars never touch each other, not even at a corner. Every square can be worked out using these five rules, and hints always use the easiest one that finds something.',
@@ -72,19 +72,54 @@ const TYPES={
     const title=s.lines&&s.lines.length===1&&!hl.length?`Look at ${(s.lines[0][0]==='r'?'row ':'column ')+(s.lines[0][1]+1)}`:hl.length>1&&regs.size===1?`Look at the ${SB.COLOURS[[...regs][0]]} region`:hl.length===1?`Look at ${cellName(P.w,hl[0])}`:'Look at the marked squares';
     return{lv:s.lv,cells:s.cells,text:s.text,lines:s.lines||[],hl,title}},
   lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
-  code:P=>`s/${P.w}x${P.w}.${P.stars}.${P.s}`}
+  code:P=>`s/${P.w}x${P.w}.${P.stars}.${P.s}`},
+ b:{name:'Binary',one:'binary puzzle',pack:'binary',sizes:[6,8,10,12],def:8,rules:BN.RULES,tools:null,cycle:true,words:['1','0'],
+  marks:'The digits to write in are shown in blue.',
+  howto:'Fill every square with 0 or 1. No more than two the same next to each other in a row or column, every row and column half 0s and half 1s, and no two rows (or two columns) exactly the same.',
+  note:'Tap a square to go 1, 0, blank. Right-click goes the other way. The bold digits are given.',
+  intro:'Fill every square with 0 or 1. There can never be three of the same digit next to each other in a row or column. Every row and every column has as many 0s as 1s. No two rows are the same, and no two columns are the same. Every square can be worked out with these six rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=BN.dec(w,s),P={type:'b',id,name,w,h:w,s,sol:p.sol,init:p.init,lock:p.init.map(x=>x?1:0),stars,cnt,rows:[],cols:[]};
+    if(!cnt){const r=BN.rate(P);P.cnt=r.cnt;P.stars=stars||r.stars}return P},
+  wrong:(P,G,i)=>!P.lock[i]&&G[i]!==0&&G[i]!==P.sol[i],
+  solved:(P,G)=>G.every((v,i)=>v===P.sol[i]),
+  step(P,G){const s=BN.findStep(P,G.slice());if(!s)return null;const L=s.lines||[];
+    const title=L.length===1?`Look at ${(L[0][0]==='r'?'row ':'column ')+(L[0][1]+1)}`:L.length?`Look at ${L.map(([k,i])=>(k==='r'?'row ':'column ')+(i+1)).join(' and ')}`:s.hl&&s.hl.length===1?`Look at ${cellName(P.w,s.hl[0])}`:'Look at the marked squares';
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:L,hl:s.hl||[],title}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  cellClass:(P,i)=>P.lock[i]?'given':'',
+  code:P=>`b/${P.w}x${P.w}.${P.stars}.${P.s}`},
+ l:{name:'Light up',one:'light up puzzle',pack:'lightup',sizes:[7,10],def:7,rules:LU.RULES,tools:['● Bulb','· No bulb'],words:['with a bulb','as having no bulb'],
+  marks:'A dot marks a bulb, × a square with no bulb.',
+  howto:'Put bulbs in white squares so every white square is lit. A bulb lights its whole row and column until a black square, and bulbs may not shine on each other. A number on a black square says how many bulbs touch it.',
+  note:'Tap to place a bulb. Long-press, right-click or switch to No bulb to mark a square with a dot. Lit squares turn yellow.',
+  intro:'Put bulbs in white squares so that every white square is lit. A bulb lights its own square and its row and column in every direction until a black square stops it. No bulb may be lit by another bulb. A number on a black square says how many bulbs are right beside it (left, right, above or below). Every square can be worked out with these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=LU.dec(w,s),P={type:'l',id,name,w,h:w,s,sol:p.sol,wall:p.wall,num:p.num,init:p.init,lock:p.wall,stars,cnt,rows:[],cols:[]};
+    if(!cnt){const r=LU.rate(P);P.cnt=r.cnt;P.stars=stars||r.stars}return P},
+  wrong:(P,G,i)=>!P.lock[i]&&((G[i]===1&&!P.sol[i])||(G[i]===2&&P.sol[i])),
+  solved:(P,G)=>P.sol.every((s,i)=>P.lock[i]||(s?G[i]===1:G[i]!==1)),
+  step(P,G){const s=LU.findStep(P,G.slice());if(!s)return null;const h=s.hl||[];
+    const title=h.length===1?(P.wall[h[0]]?`Look at the ${P.num[h[0]]} at ${cellName(P.w,h[0])}`:`Look at ${cellName(P.w,h[0])}`):'Look at the marked squares';
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:h,title}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  cellClass:(P,i)=>P.wall[i]?'wall':'',
+  cellHTML:(P,i)=>P.wall[i]&&P.num[i]>=0?`<span>${P.num[i]}</span>`:'',
+  decorate(P,G,els){const L=LU.litSet(P,G);els.forEach((el,i)=>{
+    if(P.wall[i]){if(P.num[i]>=0){const b=LU.nb4(P,i).filter(j=>G[j]===1).length;el.classList.toggle('done',b===P.num[i]);el.classList.toggle('over',b>P.num[i])}return}
+    el.classList.toggle('lit',L.has(i));el.classList.toggle('clash',G[i]===1&&LU.seen(P,i).some(j=>G[j]===1))})},
+  code:P=>`l/${P.w}x${P.w}.${P.stars}.${P.s}`}
 };
+const GEN={n:NG,t:TN,s:SB,b:BN,l:LU};
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([nts])([1-5])-(\d+)$/);
+  let m=id.match(/^([ntsbl])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([nts])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([ntsbl])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -119,7 +154,7 @@ $('mkGo').onclick=()=>{const t=store.tab,n=+$('mkSize').value,l=+$('mkLevel').va
     $('mkStatus').textContent=r.stars===l?'':`Closest found: ${STARS[r.stars]}.`;location.hash='p/'+id};
   const seed=Date.now()%2147483000+1;
   if(worker){worker.onmessage=e=>done(e.data.result);worker.postMessage({type:t,n,level:l,seed})}
-  else setTimeout(()=>done(t==='t'?TN.generate(n,l,seed):t==='s'?SB.generate(n,l,seed):NG.generate(n,l,seed)),20)};
+  else setTimeout(()=>done(GEN[t].generate(n,l,seed)),20)};
 /* install */
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('install').hidden=false;$('installHint').hidden=true});
@@ -134,14 +169,15 @@ let spent=0,runFrom=null;
 const pauseClock=()=>{if(runFrom!=null){spent+=Date.now()-runFrom;runFrom=null}};
 const runClock=()=>{if(runFrom==null&&P&&!solved&&!$('play').hidden&&document.visibilityState!=='hidden')runFrom=Date.now()};
 const secs=()=>Math.floor((spent+(runFrom!=null?Date.now()-runFrom:0))/1000);
-const blankG=p=>p.fixed?p.fixed.map(f=>f?3:0):new Array(p.w*p.h).fill(0);
+const blankG=p=>p.init?p.init.slice():new Array(p.w*p.h).fill(0);
+const locked=i=>!!(P&&P.lock&&P.lock[i]);
 async function openPuzzle(id){
   const p=await getPuzzle(id);if(!p){location.hash='';return}
   P=p;T=TYPE(p.type);const pr=store.prog[id];G=pr&&pr.g&&pr.g.length===p.w*p.h?pr.g.slice():blankG(p);
   hist=[];hint=null;hintStage=0;hintsUsed=pr?pr.h||0:0;runFrom=null;spent=(pr?pr.t||0:0)*1000;solved=false;bad.clear();stopAuto();
-  if(store.done[id]&&!pr){G=blankG(p).map((f,i)=>f||(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
+  if(store.done[id]&&!pr){G=p.type==='b'?p.sol.slice():blankG(p).map((f,i)=>p.lock&&p.lock[i]?f:(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
   store.last=id;persist();
-  $('pName').textContent=(p.type==='t'?'Tents · ':p.type==='s'?'Star battle · ':'')+p.name;$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1];$('note').textContent=T.note;
+  $('pName').textContent=(p.type==='n'?'':T.name+' · ')+p.name;document.querySelector('.tools .seg').hidden=!T.tools;if(T.tools){$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1]}$('note').textContent=T.note;
   $('board').dataset.type=p.type;draw();coach();rules();runClock();info();
 }
 function saveProg(){if(!P||solved)return;store.prog[P.id]={g:G,t:secs(),h:hintsUsed};store.last=P.id;persist()}
@@ -155,8 +191,8 @@ function draw(){
   for(let j=0;j<P.w;j++)parts.push(`<div class="cc" id="cc${j}">${T.clue(P,'c',j)}</div>`);
   for(let r=0;r<P.h;r++){parts.push(`<div class="rc" id="rc${r}">${T.clue(P,'r',r)}</div>`);
     for(let j=0;j<P.w;j++){const five=P.type==='n',i=ix(r,j),R=P.reg;
-      const k=[(five&&(j+1)%5===0)||j===P.w-1||(R&&R[i]!==R[i+1])?'r5':'',(five&&(r+1)%5===0)||r===P.h-1||(R&&r<P.h-1&&R[i]!==R[i+P.w])?'b5':'',j===0?'l0':'',r===0?'t0':'',P.fixed&&P.fixed[i]?'tree':''].join(' ');
-      parts.push(`<div class="cell ${k}" data-i="${i}"${R?` style="--rg:var(--rg${R[i]})"`:''}></div>`)}}
+      const k=[(five&&(j+1)%5===0)||j===P.w-1||(R&&R[i]!==R[i+1])?'r5':'',(five&&(r+1)%5===0)||r===P.h-1||(R&&r<P.h-1&&R[i]!==R[i+P.w])?'b5':'',j===0?'l0':'',r===0?'t0':'',P.fixed&&P.fixed[i]?'tree':'',T.cellClass?T.cellClass(P,i):''].join(' ');
+      parts.push(`<div class="cell ${k}" data-i="${i}"${R?` style="--rg:var(--rg${R[i]})"`:''}>${T.cellHTML?T.cellHTML(P,i):''}</div>`)}}
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=P.rows.map((_,r)=>$('rc'+r));ccEls=P.cols.map((_,j)=>$('cc'+j));paint();
 }
 function paint(){
@@ -168,18 +204,20 @@ function paint(){
     el.classList.toggle('tf',t===1&&!v);el.classList.toggle('tx',t===2&&!v);el.classList.toggle('bad',bad.has(i)||t===-1)});
   rcEls.forEach((el,r)=>{const s=T.lineState(P,G,'r',r);el.classList.toggle('done',s==='done');el.classList.toggle('over',s==='over');el.classList.toggle('hl',hr.has(r))});
   ccEls.forEach((el,j)=>{const s=T.lineState(P,G,'c',j);el.classList.toggle('done',s==='done');el.classList.toggle('over',s==='over');el.classList.toggle('hl',hc.has(j))});
+  if(T.decorate)T.decorate(P,G,cellEls);
   $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();
 }
 function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${P.w}×${P.h}${P.k?` · ${P.k} each`:''} · <span class="clock" title="Time taken (minutes:seconds)">⏱ ${fmt(secs())}</span>`}
 setInterval(()=>{if(P&&!solved&&!$('play').hidden)info()},1000);
-function apply(changes,record=true){changes=changes.filter(([i])=>G[i]!==3);if(!changes.length)return;if(record)hist.push(changes.map(([i])=>[i,G[i]]));for(const[i,v]of changes)G[i]=v;
+function apply(changes,record=true){changes=changes.filter(([i])=>!locked(i));if(!changes.length)return;if(record)hist.push(changes.map(([i])=>[i,G[i]]));for(const[i,v]of changes)G[i]=v;
   bad.clear();if(!auto){hint=null;hintStage=0}const was=solved;checkSolved();paint();if(!auto||solved!==was){coach();rules()}saveProg()}
 function checkSolved(){if(solved)return;if(T.solved(P,G)){pauseClock();solved=true;stopAuto();
-  store.done[P.id]={t:secs(),h:hintsUsed,d:Date.now()};delete store.prog[P.id];persist();G=G.map(v=>v===3?3:v===1?1:2)}}
+  store.done[P.id]={t:secs(),h:hintsUsed,d:Date.now()};delete store.prog[P.id];persist();G=G.map((v,i)=>locked(i)||P.type==='b'?v:v===1?1:2)}}
 /* input: tap or drag; right-click, long-press or the second mode for the other mark */
 let drag=null,pressT=null;const b=$('board');
 b.addEventListener('contextmenu',e=>e.preventDefault());
-b.addEventListener('pointerdown',e=>{const el=e.target.closest('.cell');if(!el||solved||G[+el.dataset.i]===3)return;e.preventDefault();stopAuto(true);
+b.addEventListener('pointerdown',e=>{const el=e.target.closest('.cell');if(!el||solved||locked(+el.dataset.i))return;e.preventDefault();stopAuto(true);
+  if(T.cycle){const i=+el.dataset.i,o=e.button===2?[0,2,1]:[0,1,2];apply([[i,o[(o.indexOf(G[i])+1)%3]]]);return}
   const i=+el.dataset.i,touchy=e.pointerType!=='mouse',tgt=(e.button===2||mode===2)?2:1;
   drag={start:i,tgt,val:G[i]===tgt?0:tgt,axis:null,set:new Map(),begun:!touchy||mode===2};
   if(drag.begun)touch(i);
@@ -192,7 +230,7 @@ b.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFr
   if(!drag.axis)drag.axis=Math.abs(c-c0)>=Math.abs(r-r0)?'r':'c';
   const a=drag.axis==='r'?[c0,c]:[r0,r],lo=Math.min(...a),hi=Math.max(...a);
   for(let k=lo;k<=hi;k++)touch(drag.axis==='r'?ix(r0,k):ix(k,c0))});
-function touch(i){if(drag.set.has(i)||G[i]===3)return;if(drag.set.size&&G[i]!==0&&G[i]!==drag.val&&drag.val!==0)return;if(drag.set.size&&drag.val===0&&G[i]!==drag.tgt)return;
+function touch(i){if(drag.set.has(i)||locked(i))return;if(drag.set.size&&G[i]!==0&&G[i]!==drag.val&&drag.val!==0)return;if(drag.set.size&&drag.val===0&&G[i]!==drag.tgt)return;
   drag.set.set(i,G[i]);G[i]=drag.val;cellEls[i].classList.toggle('f',drag.val===1);cellEls[i].classList.toggle('x',drag.val===2)}
 const endDrag=()=>{if(!drag)return;clearTimeout(pressT);if(!drag.begun)touch(drag.start);
   const ch=[...drag.set].filter(([i,old])=>old!==G[i]),nv=ch.map(([i])=>[i,G[i]]);ch.forEach(([i,old])=>G[i]=old);drag=null;apply(nv)};
@@ -210,7 +248,7 @@ $('check').onclick=()=>{bad.clear();G.forEach((_,i)=>{if(T.wrong(P,G,i))bad.add(
 /* hints */
 function pulse(){const c=$('coach');c.classList.remove('pulse');void c.offsetWidth;c.classList.add('pulse')}
 function computeHint(){const w=[];G.forEach((_,i)=>{if(T.wrong(P,G,i))w.push(i)});
-  if(w.length){const i=w[0],tn=P.type==='t';return{mistake:true,cells:[[i,0]],text:`The square at ${cellName(P.w,i)} is marked ${G[i]===1?(tn?'as a tent':'filled'):(tn?'as grass':'empty')}, but it shouldn't be. Clear it before going on${w.length>1?` (there ${w.length===2?'is one more':'are '+(w.length-1)+' more'} after this)`:''}.`}}
+  if(w.length){const i=w[0];return{mistake:true,cells:[[i,0]],text:`The square at ${cellName(P.w,i)} is marked ${G[i]===1?T.words[0]:T.words[1]}, but it shouldn't be. Clear it before going on${w.length>1?` (there ${w.length===2?'is one more':'are '+(w.length-1)+' more'} after this)`:''}.`}}
   return T.step(P,G)||{stuck:true}}
 function nextHint(){if(solved)return;
   if(!hint){hint=computeHint();hintsUsed++;hintStage=hint.mistake?2:1}
@@ -222,7 +260,7 @@ function coach(){const c=$('coach');
   if(!hint){c.innerHTML=`<h2>Stuck?</h2><p class="long">The first tap shows where to look and which rule to use. The second explains the reasoning and marks the squares. The third fills them in, or do it yourself.</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button><button class="btn" type="button" data-a="auto">Watch it solve</button></div>`;return}
   if(hint.stuck){c.innerHTML=`<h2>Stuck</h2><p>None of the rules can place another square from here.</p>`;return}
   if(hint.mistake){c.innerHTML=`<span class="rulebadge">Mistake</span><h2>Fix this first</h2><p>${esc(hint.text)}</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Clear it</button><button class="btn" type="button" data-a="dismiss">I'll fix it</button></div>`;pulse();return}
-  const R=T.rules[hint.lv],marks=P.type==='t'?'A dot marks a tent, × marks grass.':P.type==='s'?'A dot marks a star, × an empty square.':'A dot marks a square to fill, × one to cross.';
+  const R=T.rules[hint.lv],marks=T.marks;
   c.innerHTML=`<span class="rulebadge">${hint.lv}. ${R.name}</span><h2>${esc(hint.title)}</h2>`+
     (hintStage===1?`<p>The <b>${R.name}</b> rule finds something here. ${esc(R.text)}</p>`:`<p>${esc(hint.text)}</p><p class="note long">${marks}</p>`)+
     (auto?autoControls():
@@ -275,6 +313,9 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   if(t==='n'){if(!/^[0-9a-f]+$/.test(s))return null;s=s.split('').map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('').slice(0,w*h)}
   else if(t==='t'&&!/^[.ta]+$/.test(s))return null;
   else if(t==='s'&&(w!==h||!/^[a-jA-J]+$/.test(s)))return null;
+  else if(t==='b'&&(w!==h||w%2||!/^[01ab]+$/.test(s)))return null;
+  else if(t==='l'&&(w!==h||!/^[x0-4B.]+$/.test(s)))return null;
+  else if(!TYPES[t])return null;
   if(s.length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
@@ -282,7 +323,7 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([cts])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([ctsbl])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

@@ -145,7 +145,7 @@ async function openPuzzle(id){
   $('board').dataset.type=p.type;draw();coach();rules();runClock();info();
 }
 function saveProg(){if(!P||solved)return;store.prog[P.id]={g:G,t:secs(),h:hintsUsed};store.last=P.id;persist()}
-document.addEventListener('visibilitychange',()=>{if(!P||solved)return;if(document.visibilityState==='hidden'){pauseClock();saveProg()}else runClock()});
+document.addEventListener('visibilitychange',()=>{if(!P||solved)return;if(document.visibilityState==='hidden'){pauseClock();saveProg();pauseAuto()}else runClock()});
 function draw(){
   const b=$('board'),W=$('wrapb').clientWidth||360,maxC=T.clueCount(P,'c');
   let c=36,f=14;for(let k=0;k<3;k++){f=Math.max(12,Math.min(16,c*.5));c=Math.floor((Math.min(W,720)-T.rowClueW(P,f))/P.w);c=Math.max(16,Math.min(P.type==='t'?52:46,c))}
@@ -225,20 +225,32 @@ function coach(){const c=$('coach');
   const R=T.rules[hint.lv],marks=P.type==='t'?'A dot marks a tent, × marks grass.':P.type==='s'?'A dot marks a star, × an empty square.':'A dot marks a square to fill, × one to cross.';
   c.innerHTML=`<span class="rulebadge">${hint.lv}. ${R.name}</span><h2>${esc(hint.title)}</h2>`+
     (hintStage===1?`<p>The <b>${R.name}</b> rule finds something here. ${esc(R.text)}</p>`:`<p>${esc(hint.text)}</p><p class="note long">${marks}</p>`)+
-    (auto?`<div class="acts"><button class="btn" type="button" data-a="stop">Stop</button></div>`:
+    (auto?autoControls():
     `<div class="acts"><button class="btn pri" type="button" data-a="hint">${hintStage===1?'Explain':'Fill it in'}</button><button class="btn" type="button" data-a="dismiss">${hintStage===1?'Got it':"I'll do it"}</button></div>`);
   pulse()}
 $('coach').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   if(a==='hint')nextHint();else if(a==='dismiss'){hint=null;hintStage=0;paint();coach();rules()}
   else if(a==='auto')startAuto();else if(a==='stop')stopAuto(true);
+  else if(a==='pause')pauseAuto();else if(a==='play')playAuto();else if(a==='step'){if(auto){clearTimeout(auto.timer);autoStep()}}
+  else if(a==='speed'){store.speed=e.target.closest('[data-s]').dataset.s;persist();if(auto){coach();schedule()}}
   else if(a==='again')$('rsYes').click();
   else if(a==='next'){const n=await nextId(P.id);location.hash=n?'p/'+n:''}};
-function startAuto(){hint=null;hintStage=0;auto=setInterval(autoStep,2600);autoStep()}
-function stopAuto(re){if(!auto)return;clearInterval(auto);auto=null;if(re){hint=null;hintStage=0;if(P){paint();coach();rules()}}}
-function autoStep(){if(solved){stopAuto();return}
-  if(hint&&hintStage===2&&!hint.mistake&&hint.cells){apply(hint.cells);if(solved)return}
+/* Watch it solve: one step at a time, at the chosen speed, with pause, play and next step. */
+const SPEEDS={quick:['Quick',3],steady:['Steady',6],slow:['Slow',10]};if(!SPEEDS[store.speed])store.speed='steady';
+function startAuto(){hint=null;hintStage=0;auto={paused:false,timer:null};autoStep()}
+function schedule(){if(!auto)return;clearTimeout(auto.timer);if(!auto.paused)auto.timer=setTimeout(autoStep,SPEEDS[store.speed][1]*1000)}
+function stopAuto(re){if(!auto)return;clearTimeout(auto.timer);auto=null;if(re){hint=null;hintStage=0;if(P){paint();coach();rules()}}}
+function pauseAuto(){if(!auto||auto.paused)return;auto.paused=true;clearTimeout(auto.timer);coach()}
+function playAuto(){if(!auto)return;auto.paused=false;coach();schedule()}
+function autoStep(){if(!auto)return;if(solved){stopAuto();return}
+  if(hint&&hintStage===2&&!hint.mistake&&hint.cells){apply(hint.cells);if(solved||!auto)return}
   hint=computeHint();if(hint.mistake||hint.stuck){const h=hint;stopAuto();hint=h;hintStage=2;paint();coach();return}
-  hintStage=2;paint();coach();rules()}
+  hintStage=2;paint();coach();rules();schedule()}
+function autoControls(){const sp=SPEEDS[store.speed];
+  return`<div class="watch"><div class="tick" aria-hidden="true"><i class="${auto.paused?'paused':''}" style="animation-duration:${sp[1]}s"></i></div>
+  <div class="acts">${auto.paused?'<button class="btn pri" type="button" data-a="play">▶ Play</button>':'<button class="btn pri" type="button" data-a="pause">⏸ Pause</button>'}<button class="btn" type="button" data-a="step">Next step ›</button><button class="btn" type="button" data-a="stop">Stop</button></div>
+  <div class="speed" role="group" aria-label="Speed"><span>Speed</span>${Object.entries(SPEEDS).map(([k,v])=>`<button type="button" class="${k===store.speed?'on':''}" data-a="speed" data-s="${k}" aria-pressed="${k===store.speed}">${v[0]} <small>${v[1]}s</small></button>`).join('')}</div>
+  <p class="note">${auto.paused?'Paused. Take your time, then press Play or Next step.':'Tap Pause to stop and look; tapping the grid stops watching.'}</p></div>`}
 function ruleItems(R,cnt,on){return R.slice(1).map((r,k)=>`<li class="${on===k+1?'on':''}"><span class="n">${k+1}</span><b>${r.name}</b><span class="u">${cnt?(cnt[k+1]?cnt[k+1]+' step'+(cnt[k+1]>1?'s':''):'not needed'):''}</span><span class="t">${r.text}</span></li>`).join('')}
 function rules(){$('rules').innerHTML=ruleItems(T.rules,P.cnt,hint&&!hint.mistake&&hint.lv)}
 function rulesPage(){const R=TYPE(store.tab);$('rulesTitle').textContent=`${R.name}: the rules of reasoning`;$('rulesIntro').textContent=R.intro;$('rulesAll').innerHTML=ruleItems(R.rules,null,0)}

@@ -130,20 +130,40 @@ const TYPES={
     for(let k=0;k<n;k++){const row=[],col=[];for(let j=0;j<n;j++){row.push(G[k*n+j]);col.push(G[j*n+k])}
      for(const[id,line,clue]of[['kl'+k,row,P.left[k]],['kr'+k,row.slice().reverse(),P.right[k]],['kt'+k,col,P.top[k]],['kb'+k,col.slice().reverse(),P.bottom[k]]]){
       const el=$(id);if(!el||!clue)continue;const full=line.every(x=>x>0);el.classList.toggle('done',full&&vis(line)===clue);el.classList.toggle('over',full&&vis(line)!==clue)}}},
-  code:P=>`k/${P.w}x${P.w}.${P.stars}.${P.s}`}
+  code:P=>`k/${P.w}x${P.w}.${P.stars}.${P.s}`},
+ i:{name:'Islands',one:'islands puzzle',pack:'islands',sizes:[5,7,9,10],def:7,rules:IS.RULES,tools:['■ Sea','· Island'],words:['as sea','as island'],
+  marks:'A dot marks a square to shade as sea, × a square that is island.',
+  howto:'Shade the sea. Each number is an island of exactly that many squares, with one number in each island. Islands only touch at corners, all the sea joins up, and the sea never fills a 2 × 2 block.',
+  note:'Tap or drag to shade sea. Long-press, right-click or switch to Island to put a dot on island squares.',
+  intro:'Shade some squares as sea. Every number must end up in an island of exactly that many unshaded squares, and every island has exactly one number. Islands can touch each other only at corners. All the sea must be joined up into one piece, and it can never fill a 2 × 2 block. Every square can be worked out with these six rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=IS.dec(w,s),P={type:'i',id,name,w,h:w,s,sol:p.sol,num:p.num,init:p.init,lock:p.num.map(n=>n?1:0),stars,cnt,rows:[],cols:[]};
+    if(!cnt){const r=IS.rate(P);P.cnt=r.cnt;P.stars=stars||r.stars}return P},
+  wrong:(P,G,i)=>!P.lock[i]&&((G[i]===1&&!P.sol[i])||(G[i]===2&&P.sol[i])),
+  solved:(P,G)=>P.sol.every((s,i)=>s?G[i]===1:G[i]!==1),
+  step(P,G){const s=IS.findStep(P,G.slice());if(!s)return null;const h=s.hl||[];
+    const title=h.length===1?(P.num[h[0]]?`Look at the ${P.num[h[0]]} at ${cellName(P.w,h[0])}`:`Look at ${cellName(P.w,h[0])}`):h.length?'Look at the marked squares':'Look at the whole grid';
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:h,title}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  cellClass:(P,i)=>P.num[i]?'num':'',
+  cellHTML:(P,i)=>P.num[i]?`<span>${P.num[i]}</span>`:'',
+  decorate(P,G,els){const{list}=IS.islands(P,G);const st=new Map();
+    for(const isl of list)for(const c of isl.nums)st.set(c,isl.nums.length>1||isl.cells.length>P.num[c]?'over':isl.cells.length===P.num[c]&&isl.cells.every(x=>IS.nb4(P,x).every(j=>G[j]!==0))?'done':'');
+    const pool=new Set(),w=P.w;for(let r=0;r+1<P.h;r++)for(let c=0;c+1<w;c++){const b=[r*w+c,r*w+c+1,(r+1)*w+c,(r+1)*w+c+1];if(b.every(i=>G[i]===1))b.forEach(i=>pool.add(i))}
+    els.forEach((el,i)=>{if(P.num[i]){const v=st.get(i)||'';el.classList.toggle('done',v==='done');el.classList.toggle('over',v==='over')}el.classList.toggle('pool',pool.has(i))})},
+  code:P=>`i/${P.w}x${P.w}.${P.stars}.${P.s}`}
 };
-const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK};
+const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS};
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([ntsblk])([1-5])-(\d+)$/);
+  let m=id.match(/^([ntsblki])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([ntsblk])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([ntsblki])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -169,7 +189,7 @@ $('levels').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='p/
 let worker=null;
 $('mkGo').onclick=()=>{const t=store.tab,l=+$('mkLevel').value;let n=+$('mkSize').value;
   if(t==='k'&&n>=6&&l>=4){n=5;$('mkSize').value='5';$('mkStatus').textContent='Tricky and Fiendish skyscrapers take too long to make on a phone at 6 × 6, so this one is 5 × 5. The puzzle list has bigger ones.'}
-  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3}}[t]||{},cap=maxAt[n];
+  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3}}[t]||{},cap=maxAt[n];
   if(cap&&l>cap){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than ${STARS[cap]}. Pick a bigger size.`;return}
   if(!(t==='k'&&n===5&&l>=4&&$('mkStatus').textContent.startsWith('Tricky')))$('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
   $('mkGo').disabled=true;
@@ -376,6 +396,7 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   else if(t==='b'&&(w!==h||w%2||!/^[01ab]+$/.test(s)))return null;
   else if(t==='l'&&(w!==h||!/^[x0-4B.]+$/.test(s)))return null;
   else if(t==='k'&&(w!==h||!/^[1-9]+\.[0-9]+\.[01]+$/.test(s)||s.split('.')[0].length!==w*h))return null;
+  else if(t==='i'&&(w!==h||!/^[x.1-9]+$/.test(s)))return null;
   else if(!TYPES[t])return null;
   if(t!=='k'&&s.length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
@@ -386,7 +407,7 @@ $('back').onclick=()=>{location.hash=''};
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([ctsblk])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([ctsblki])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

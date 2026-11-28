@@ -208,3 +208,16 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .howrules{margin:4px 0 12px}
 .howrules summary{cursor:pointer;font-weight:700;min-height:32px}
 .howrules .rules li{padding:6px 4px}
+/* Islands: numbers on white, sea shaded, 2x2 sea flagged */
+.board[data-type=i] .cell.num{display:grid;place-items:center;font:800 1.2em/1 Archivo,system-ui,sans-serif;color:var(--ink);cursor:default}
+.board[data-type=i] .cell.num.done{color:var(--muted)}
+.board[data-type=i] .cell.num.over{color:var(--bad)}
+.board[data-type=i] .cell.f{background:var(--sea)}
+.board[data-type=i] .cell.x::before,.board[data-type=i] .cell.x::after{display:none}
+.board[data-type=i] .cell.x{background-image:radial-gradient(circle,var(--x) 0 2.5px,transparent 3px)}
+.board[data-type=i] .cell.pool{box-shadow:inset 0 0 0 3px var(--bad)}
+.board[data-type=i] .cell.hl.f{background:color-mix(in srgb,var(--mark) 30%,var(--sea))}
+.board[data-type=i].solved .cell.x{background-image:none}
+:root{--sea:#1f5f8b}
+@media(prefers-color-scheme:dark){:root{--sea:#2b7cb3}}
+.board[data-type=i] .cell.num,.board[data-type=i] .cell.num.x{background-image:none}

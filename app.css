@@ -268,3 +268,7 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .board[data-type=o].solved .le[data-v="2"] text{display:none}
 .board[data-type=o].solved .le[data-v="0"] line{stroke:transparent}
 .le[data-v="0"] line{stroke:color-mix(in srgb,var(--ink) 14%,transparent)}
+/* ten puzzle types: tabs as rounded buttons that wrap neatly */
+.band{padding-bottom:16px}
+.types{gap:6px}
+.type{border-radius:999px;padding:8px 14px;min-height:40px}

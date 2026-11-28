@@ -204,7 +204,7 @@ async function openPuzzle(id){
   if(store.done[id]&&!pr){G=p.type==='b'?p.sol.slice():blankG(p).map((f,i)=>p.lock&&p.lock[i]?f:(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
   store.last=id;persist();
   $('pName').textContent=(p.type==='n'?'':T.name+' · ')+p.name;document.querySelector('.tools .seg').hidden=!T.tools;if(T.tools){$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1]}$('note').textContent=T.note;
-  sel=-1;$('board').dataset.type=p.type;padBuild();draw();coach();rules();runClock();info();
+  sel=-1;showHow=false;$('board').dataset.type=p.type;padBuild();draw();coach();rules();runClock();info();
 }
 function saveProg(){if(!P||solved)return;store.prog[P.id]={g:G,t:secs(),h:hintsUsed};store.last=P.id;persist()}
 document.addEventListener('visibilitychange',()=>{if(!P||solved)return;if(document.visibilityState==='hidden'){pauseClock();saveProg();pauseAuto()}else runClock()});
@@ -285,7 +285,7 @@ $('check').onclick=()=>{bad.clear();G.forEach((_,i)=>{if(T.wrong(P,G,i))bad.add(
   $('coach').innerHTML=(n?`<h2>${n} mistake${n>1?'s':''}</h2><p>The squares outlined in red are wrong. Undo back past them, or fix them by hand.</p>`:`<h2>All correct so far</h2><p>Nothing marked is wrong. ${left} square${left===1?'':'s'} still to decide.</p>`)+
   `<div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button></div>`;pulse()};
 /* number pad (skyscrapers): tap a square, then a height; Rule out strikes heights off instead */
-let sel=-1,ruleMode=false;if(store.cand==null)store.cand=true;
+let sel=-1,ruleMode=false,showHow=false;if(store.cand==null)store.cand=true;
 function padBuild(){const show=!!T.pad;$('pad').hidden=!show;if(!show)return;
   $('padNums').innerHTML=[...Array(P.w)].map((_,k)=>`<button type="button" class="btn pk" data-d="${k+1}">${k+1}</button>`).join('')+'<button type="button" class="btn pk" data-d="0" aria-label="Clear square">⌫</button>';
   $('ruleOut').setAttribute('aria-pressed',ruleMode);$('showCand').checked=!!store.cand}
@@ -312,7 +312,10 @@ function nextHint(){if(solved)return;
   paint();coach();rules();saveProg()}
 function coach(){const c=$('coach');
   if(solved){c.innerHTML=`<h2>Solved</h2><p>${esc(P.name)} in ${fmt(secs())}${hintsUsed?` with ${hintsUsed} hint${hintsUsed>1?'s':''}`:', no hints'}.</p><div class="acts"><button class="btn pri" type="button" data-a="next">Next puzzle</button><a class="btn" href="#">All puzzles</a><button class="btn" type="button" data-a="again">Play again</button></div>`;pulse();return}
-  if(!hint){c.innerHTML=`<h2>Stuck?</h2><p class="long">The first tap shows where to look and which rule to use. The second explains the reasoning and marks the squares. The third fills them in, or do it yourself.</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button><button class="btn" type="button" data-a="auto">Watch it solve</button></div>`;return}
+  if(!hint&&showHow){c.innerHTML=`<h2>How to play ${esc(T.name)}</h2><p>${esc(T.howto)}</p><p><b>Controls:</b> ${esc(T.note)}</p>
+    <details class="howrules"><summary>The ${T.rules.length-1} rules the hints use</summary><ol class="rules">${ruleItems(T.rules,null,0)}</ol></details>
+    <div class="acts"><button class="btn pri" type="button" data-a="howdone">Got it</button><button class="btn" type="button" data-a="hint">Hint</button></div>`;pulse();return}
+  if(!hint){c.innerHTML=`<h2>Stuck?</h2><p class="long">The first tap shows where to look and which rule to use. The second explains the reasoning and marks the squares. The third fills them in, or do it yourself.</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Hint</button><button class="btn" type="button" data-a="auto">Watch it solve</button><button class="btn" type="button" data-a="how">How to play</button></div>`;return}
   if(hint.stuck){c.innerHTML=`<h2>Stuck</h2><p>None of the rules can place another square from here.</p>`;return}
   if(hint.mistake){c.innerHTML=`<span class="rulebadge">Mistake</span><h2>Fix this first</h2><p>${esc(hint.text)}</p><div class="acts"><button class="btn pri" type="button" data-a="hint">Clear it</button><button class="btn" type="button" data-a="dismiss">I'll fix it</button></div>`;pulse();return}
   const R=T.rules[hint.lv],marks=T.marks;
@@ -322,6 +325,8 @@ function coach(){const c=$('coach');
     `<div class="acts"><button class="btn pri" type="button" data-a="hint">${hintStage===1?'Explain':'Fill it in'}</button><button class="btn" type="button" data-a="dismiss">${hintStage===1?'Got it':"I'll do it"}</button></div>`);
   pulse()}
 $('coach').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  if(a==='how'){showHow=true;coach();return}if(a==='howdone'){showHow=false;coach();return}
+  showHow=false;
   if(a==='hint')nextHint();else if(a==='dismiss'){hint=null;hintStage=0;paint();coach();rules()}
   else if(a==='auto')startAuto();else if(a==='stop')stopAuto(true);
   else if(a==='pause')pauseAuto();else if(a==='play')playAuto();else if(a==='step'){if(auto){clearTimeout(auto.timer);autoStep()}}

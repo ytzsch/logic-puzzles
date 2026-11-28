@@ -205,3 +205,6 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .padNums{gap:4px}
 .pk{min-width:40px;padding:0 8px}
 @media(max-width:600px){.pad{margin-top:8px;gap:6px}.padRow .btn{min-height:40px}}
+.howrules{margin:4px 0 12px}
+.howrules summary{cursor:pointer;font-weight:700;min-height:32px}
+.howrules .rules li{padding:6px 4px}

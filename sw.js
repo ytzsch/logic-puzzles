@@ -1,7 +1,7 @@
 // Offline support: the app and puzzle pack are kept on the phone.
 // Files are served from the phone and refreshed in the background (new versions show on the next launch).
 const CACHE = 'lp-__VERSION__';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'tents.js', 'stars.js', 'binary.js', 'lightup.js', 'sky.js', 'islands.js', 'bridges.js', 'galaxies.js', 'worker.js', 'qrcode.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'tents.js', 'stars.js', 'binary.js', 'lightup.js', 'sky.js', 'islands.js', 'bridges.js', 'galaxies.js', 'loop.js', 'worker.js', 'qrcode.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png',
   'pack/nonogram-1.json', 'pack/nonogram-2.json', 'pack/nonogram-3.json', 'pack/nonogram-4.json', 'pack/nonogram-5.json',
   'pack/tents-1.json', 'pack/tents-2.json', 'pack/tents-3.json', 'pack/tents-4.json', 'pack/tents-5.json',
@@ -11,7 +11,8 @@ const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'tents.js',
   'pack/sky-1.json', 'pack/sky-2.json', 'pack/sky-3.json', 'pack/sky-4.json', 'pack/sky-5.json',
   'pack/islands-1.json', 'pack/islands-2.json', 'pack/islands-3.json', 'pack/islands-4.json', 'pack/islands-5.json',
   'pack/bridges-1.json', 'pack/bridges-2.json', 'pack/bridges-3.json', 'pack/bridges-4.json', 'pack/bridges-5.json',
-  'pack/galaxies-1.json', 'pack/galaxies-2.json', 'pack/galaxies-3.json', 'pack/galaxies-4.json', 'pack/galaxies-5.json'];
+  'pack/galaxies-1.json', 'pack/galaxies-2.json', 'pack/galaxies-3.json', 'pack/galaxies-4.json', 'pack/galaxies-5.json',
+  'pack/loop-1.json', 'pack/loop-2.json', 'pack/loop-3.json', 'pack/loop-4.json', 'pack/loop-5.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
   .then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

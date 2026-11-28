@@ -212,20 +212,48 @@ const TYPES={
     if(long||(P.sel!=null&&G[i]===P.sel+1)){const k=G[i]-1;if(k<0)return[];const m=mir(k),out=[[i,0]];if(m>=0&&m!==i&&G[m]===k+1)out.push([m,0]);return out}
     if(P.sel==null){if(G[i]){P.sel=G[i]-1;paint();return[]}$('note').textContent='Tap a dot first to pick its galaxy, then tap squares to add them.';return[]}
     const k=P.sel,m=mir(k),out=[[i,k+1]];if(m>=0&&m!==i)out.push([m,k+1]);return out},
-  code:P=>`y/${P.w}x${P.h}.${P.stars}.${P.s}`}
+  code:P=>`y/${P.w}x${P.h}.${P.stars}.${P.s}`},
+ o:{name:'Loop',one:'loop puzzle',pack:'loop',sizes:[5,7,10],def:7,rules:LP.RULES,tools:null,svg:true,keep:true,
+  marks:'Lines to draw are dashed in blue; × marks a line that stays empty.',
+  howto:'Draw one closed loop along the dotted lines. It never crosses or touches itself. A number says how many of its square\'s four sides the loop uses.',
+  note:'Tap between two dots to draw or rub out a line. Long-press or right-click to mark a line that stays empty.',
+  intro:'Join dots with lines to make a single closed loop that never branches, crosses or touches itself. A number in a square says how many of that square\'s four sides are part of the loop; squares without a number can have any number. Every line can be worked out with these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=LP.dec(w,h,s);Object.assign(p,{type:'o',id,name,s,stars,cnt,init:new Array(p.G.E).fill(0),rows:[],cols:[]});
+    if(!cnt){const r=LP.rate(p);p.cnt=r.cnt;p.stars=stars||r.stars}return p},
+  wrong:(P,G,e)=>(G[e]===1&&!P.sol[e])||(G[e]===2&&P.sol[e]),
+  mistake:(P,G,e)=>`${(G[e]===1?'The line on ':'The cross on ')+LP.ename(P.G,e)} is wrong`,
+  solved:(P,G)=>P.sol.every((v,e)=>(G[e]===1?1:0)===v),
+  left:(P,G)=>{const n=P.num.filter((k,i)=>k>=0&&P.G.cellE[i].filter(e=>G[e]===1).length!==k).length;return n?`${n} number${n===1?' still needs':'s still need'} the right number of sides.`:'Every number has its sides; now make it one loop.'},
+  step(P,G){const s=LP.findStep(P,G.slice());if(!s)return null;
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:s.hl||[],hv:s.hv||[],he:s.he||[],title:s.hl&&s.hl.length?`Look at the ${P.num[s.hl[0]]} at ${cellName(P.w,s.hl[0])}`:s.hv&&s.hv.length?'Look at the marked dot':'Look at the marked line'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  span:P=>({w:P.w+0.6,h:P.h+0.6,ox:0.3,oy:0.3}),
+  svgDraw(P,c){const m=c*.3,G=P.G,X=v=>m+(v%(P.w+1))*c,Y=v=>m+Math.floor(v/(P.w+1))*c;let h=`<svg class="lsvg" viewBox="0 0 ${P.w*c+2*m} ${P.h*c+2*m}" width="${P.w*c+2*m}" height="${P.h*c+2*m}" style="font-size:${c*.5}px" role="img" aria-label="Loop puzzle"><rect width="100%" height="100%" class="bg"/>`;
+    P.num.forEach((n,i)=>{const x=m+(i%P.w+.5)*c,y=m+(Math.floor(i/P.w)+.5)*c;h+=`<rect class="lc" id="lc${i}" x="${x-c/2}" y="${y-c/2}" width="${c}" height="${c}"/>`;if(n>=0)h+=`<text class="ln" id="ln${i}" x="${x}" y="${y}">${n}</text>`});
+    for(let e=0;e<G.E;e++){const[a,b]=G.ends[e];h+=`<g class="le" id="le${e}"><line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/><text x="${(X(a)+X(b))/2}" y="${(Y(a)+Y(b))/2}">×</text></g>`}
+    for(let v=0;v<G.vertE.length;v++)h+=`<circle class="ld" id="ld${v}" cx="${X(v)}" cy="${Y(v)}" r="${Math.max(2.5,c*.07)}"/>`;
+    return h+'</svg>'},
+  svgPaint(P,G,o){const pv=new Map((o.preview||[]).map(([e,v])=>[e,v])),he=new Set(o.he||[]),hv=new Set(o.hv||[]),hl=new Set(o.hl||[]);
+    for(let e=0;e<P.G.E;e++){const el=$('le'+e);if(!el)return;el.dataset.v=G[e];const t=pv.get(e);el.classList.toggle('pv',t!=null);if(t!=null)el.dataset.p=t;el.classList.toggle('bad',o.bad.has(e));el.classList.toggle('hl',he.has(e))}
+    P.G.vertE.forEach((_,v)=>$('ld'+v)?.classList.toggle('hl',hv.has(v)));
+    P.num.forEach((n,i)=>{$('lc'+i)?.classList.toggle('hl',hl.has(i));const t=$('ln'+i);if(!t)return;const l=P.G.cellE[i].filter(e=>G[e]===1).length;t.classList.toggle('done',l===n);t.classList.toggle('over',l>n)})},
+  svgTap(P,G,x,y,long){let best=-1,bd=.36;const G0=P.G,vx=v=>v%(P.w+1),vy=v=>Math.floor(v/(P.w+1));
+    for(let e=0;e<G0.E;e++){const[a,b]=G0.ends[e],ax=vx(a),ay=vy(a),bx=vx(b),by=vy(b),t=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2))),d=Math.hypot(ax+t*(bx-ax)-x,ay+t*(by-ay)-y);if(d<bd){bd=d;best=e}}
+    if(best<0)return[];const v=G[best];return[[best,long?(v===2?0:2):(v===1?0:1)]]},
+  code:P=>`o/${P.w}x${P.h}.${P.stars}.${P.s}`}
 };
-const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR,y:GX};
+const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR,y:GX,o:LP};
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([ntsblkihy])([1-5])-(\d+)$/);
+  let m=id.match(/^([ntsblkihyo])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([ntsblkihy])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([ntsblkihyo])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -251,7 +279,7 @@ $('levels').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='p/
 let worker=null;
 $('mkGo').onclick=()=>{const t=store.tab,l=+$('mkLevel').value;let n=+$('mkSize').value;
   if(t==='k'&&n>=6&&l>=4){n=5;$('mkSize').value='5';$('mkStatus').textContent='Tricky and Fiendish skyscrapers take too long to make on a phone at 6 × 6, so this one is 5 × 5. The puzzle list has bigger ones.'}
-  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3},y:{5:2}}[t]||{},cap=maxAt[n];
+  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3},y:{5:2},o:{}}[t]||{},cap=maxAt[n];
   if(cap&&l>cap){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than ${STARS[cap]}. Pick a bigger size.`;return}
   if(!(t==='k'&&n===5&&l>=4&&$('mkStatus').textContent.startsWith('Tricky')))$('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
   $('mkGo').disabled=true;
@@ -299,7 +327,7 @@ function drawFour(){
   parts.push('<div></div>');for(let j=0;j<n;j++)parts.push(clue('kb'+j,P.bottom[j]));parts.push('<div></div>');
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=[];ccEls=[];paint()}
 let cellPx=40;
-function drawSvg(){const b=$('board'),W=$('wrapb').clientWidth||360,c=Math.max(24,Math.min(56,Math.floor(Math.min(W,680)/P.w)));cellPx=c;
+function drawSvg(){const b=$('board'),W=$('wrapb').clientWidth||360,sw=T.span?T.span(P).w:P.w,c=Math.max(24,Math.min(56,Math.floor(Math.min(W,680)/sw)));cellPx=c;
   b.style.display='block';b.style.gridTemplateColumns='';b.style.gridTemplateRows='';b.innerHTML=T.svgDraw(P,c);cellEls=[];rcEls=[];ccEls=[];paint()}
 function draw(){$('board').style.display='';if(T.svg)return drawSvg();if(T.four)return drawFour();
   const b=$('board'),W=$('wrapb').clientWidth||360,maxC=T.clueCount(P,'c');
@@ -315,7 +343,7 @@ function draw(){$('board').style.display='';if(T.svg)return drawSvg();if(T.four)
   b.innerHTML=parts.join('');cellEls=[...b.querySelectorAll('.cell')];rcEls=P.rows.map((_,r)=>$('rc'+r));ccEls=P.cols.map((_,j)=>$('cc'+j));paint();
 }
 function paint(){
-  if(T.svg){T.svgPaint(P,G,{preview:hint&&hint.cells&&hintStage>=2&&!hint.mistake?hint.cells:null,bad:new Set([...bad,...(hint&&hint.mistake&&hintStage>=2?hint.cells.map(([i])=>i):[])]),hlI:hint&&!hint.mistake?hint.hlI:null,hl:hint&&!hint.mistake?hint.hl:null,dot:hint&&!hint.mistake?hint.dot:null,solved});
+  if(T.svg){T.svgPaint(P,G,{preview:hint&&hint.cells&&hintStage>=2&&!hint.mistake?hint.cells:null,bad:new Set([...bad,...(hint&&hint.mistake&&hintStage>=2?hint.cells.map(([i])=>i):[])]),hlI:hint&&!hint.mistake?hint.hlI:null,hl:hint&&!hint.mistake?hint.hl:null,dot:hint&&!hint.mistake?hint.dot:null,he:hint&&!hint.mistake?hint.he:null,hv:hint&&!hint.mistake?hint.hv:null,solved});
     $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();return}
   const hr=new Set(),hc=new Set(),hl=new Set(),tf=new Map();
   if(hint&&hint.cells&&!hint.mistake){for(const[k,i]of hint.lines||[])(k==='r'?hr:hc).add(i);for(const i of hint.hl||[])hl.add(i)}
@@ -343,7 +371,7 @@ let drag=null,pressT=null;const b=$('board');
 b.addEventListener('contextmenu',e=>e.preventDefault());
 let svgPress=null;
 b.addEventListener('pointerdown',e=>{if(!T.svg||solved)return;const sv=b.querySelector('svg');if(!sv)return;e.preventDefault();stopAuto(true);
-  const R0=sv.getBoundingClientRect();svgPress={x:(e.clientX-R0.left)/R0.width*P.w,y:(e.clientY-R0.top)/R0.height*P.h,right:e.button===2,long:false};
+  const R0=sv.getBoundingClientRect(),sp=T.span?T.span(P):{w:P.w,h:P.h,ox:0,oy:0};svgPress={x:(e.clientX-R0.left)/R0.width*sp.w-sp.ox,y:(e.clientY-R0.top)/R0.height*sp.h-sp.oy,right:e.button===2,long:false};
   clearTimeout(pressT);pressT=setTimeout(()=>{if(svgPress){svgPress.long=true;navigator.vibrate?.(15);const s0=svgPress;svgPress=null;apply(T.svgTap(P,G,s0.x,s0.y,true))}},420)});
 addEventListener('pointerup',()=>{if(!svgPress)return;clearTimeout(pressT);const s0=svgPress;svgPress=null;apply(T.svgTap(P,G,s0.x,s0.y,s0.right))});
 b.addEventListener('pointerdown',e=>{if(T.svg)return;const el=e.target.closest('.cell');if(!el||solved||locked(+el.dataset.i))return;e.preventDefault();stopAuto(true);
@@ -471,8 +499,9 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   else if(t==='i'&&(w!==h||!/^[x.1-9]+$/.test(s)))return null;
   else if(t==='h'&&!/^[1-8-]+_[0-2]+$/.test(s))return null;
   else if(t==='y'&&(!/^[0-9a-z]+$/.test(s)||s.length%2))return null;
+  else if(t==='o'&&(!/^[0-3.]+_[0-9a-f]+$/.test(s)||s.split('_')[0].length!==w*h))return null;
   else if(!TYPES[t])return null;
-  if(t!=='k'&&t!=='h'&&t!=='y'&&s.length!==w*h)return null;
+  if(!'khyo'.includes(t)&&s.length!==w*h)return null;
   if(t==='h'&&s.split('_')[0].length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
@@ -482,7 +511,7 @@ $('back').onclick=()=>{location.hash=''};
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([ctsblkihy])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([ctsblkihyo])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

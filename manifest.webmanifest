@@ -1,7 +1,7 @@
 {
   "name": "Logic Puzzles",
   "short_name": "Logic",
-  "description": "Nonograms, Tents, Star battle, Binary, Light up, Skyscrapers and Islands with hints that explain the reasoning. Graded by stars, works offline.",
+  "description": "Logic puzzles with hints that explain the reasoning: nonograms, tents, star battle, binary, light up, skyscrapers, islands, bridges, galaxies and loop. Graded by stars, works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

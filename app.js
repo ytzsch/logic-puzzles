@@ -483,15 +483,20 @@ $('mkGo').onclick=()=>{const t=store.tab,l=+$('mkLevel').value;let n=+$('mkSize'
   const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3},y:{5:2},o:{},q:{4:2},m:{4:1},f:{5:2},r:{5:4},x:{6:4},u:{4:1,5:2,6:3,7:4},v:{},w:{7:4}}[t]||{},cap=maxAt[n];
   if(cap&&l>cap){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than ${STARS[cap]}. Pick a bigger size.`;return}
   if(!(t==='k'&&n===5&&l>=4&&$('mkStatus').textContent.startsWith('Tricky')))$('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
-  $('mkGo').disabled=true;
+  $('mkGo').disabled=true;busy(true);
   try{worker=worker||new Worker('worker.js')}catch(e){worker=null}
-  const done=r=>{$('mkGo').disabled=false;if(!r){$('mkStatus').textContent='No puzzle found that time. Try again.';return}
+  const done=r=>{busy(false);$('mkGo').disabled=false;if(!r){$('mkStatus').textContent='No puzzle found that time. Try again.';return}
     const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>(c.type||'n')===t&&!c.shared).length+1;
     store.custom[id]={type:t,name:`My puzzle ${k}`,w:r.w,h:r.h,s:r.s,stars:r.stars,cnt:r.cnt,made:Date.now()};persist();
     $('mkStatus').textContent=r.stars===l?'':`Closest found: ${STARS[r.stars]}.`;location.hash='p/'+id};
   const seed=Date.now()%2147483000+1;
   if(worker){worker.onmessage=e=>done(e.data.result);worker.postMessage({type:t,n,level:l,seed})}
   else setTimeout(()=>done(GEN[t].generate(n,l,seed)),20)};
+/* while a puzzle is being made: a moving marker, a seconds count and a Cancel button */
+let busyT=null,busyFrom=0;
+function busy(on){clearInterval(busyT);$('mkBusy').hidden=!on;if(!on)return;busyFrom=Date.now();$('mkStop').hidden=!worker&&typeof Worker==='undefined';
+  const tick=()=>{const s=Math.round((Date.now()-busyFrom)/1000);$('mkTime').textContent=s<20?`Working… ${s}s`:`Still looking… ${s}s. Harder puzzles take longer to find.`};tick();busyT=setInterval(tick,1000)}
+$('mkStop').onclick=()=>{if(worker){worker.terminate();worker=null}busy(false);$('mkGo').disabled=false;$('mkStatus').textContent='Stopped. Try a smaller size or an easier level for a quicker puzzle.'};
 /* install */
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('install').hidden=false;$('installHint').hidden=true});

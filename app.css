@@ -358,3 +358,9 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .wsvg .ww.sel rect{fill:var(--acc);stroke:var(--acc)}
 .wsvg .ww.sel text{fill:var(--accink);text-decoration:none;opacity:1}
 .padNums.nine{gap:3px}.padNums.nine .pk{min-width:32px;padding:0 4px;font-size:18px}
+/* making a puzzle */
+.mkBusy{display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.mkBusy[hidden]{display:none}
+.mkBusy .spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--edge);border-top-color:var(--acc);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mkBusy .spin{animation-duration:2.4s}}

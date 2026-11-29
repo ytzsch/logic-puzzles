@@ -182,13 +182,13 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .kc.done{color:var(--muted);opacity:.55}
 .kc.over{color:var(--bad)}
 .kc.hl{background:var(--mark);color:var(--markink);opacity:1}
-.board[data-type=k] .cell{display:grid;place-items:center;border-color:var(--line);color:var(--acc)}
-.board[data-type=k] .cell b{font:800 1.25em/1 Archivo,system-ui,sans-serif}
-.board[data-type=k] .cell.given{background:var(--panel);color:var(--ink);cursor:default}
-.board[data-type=k] .cell b.ghost{opacity:.45;outline:3px dashed var(--acc);outline-offset:4px;border-radius:4px}
-.board[data-type=k] .cell.sel{box-shadow:inset 0 0 0 3px var(--acc)}
-.board[data-type=k] .cell.hl{background:color-mix(in srgb,var(--mark) 40%,var(--paper))}
-.board[data-type=k] .cell.given.hl{background:color-mix(in srgb,var(--mark) 55%,var(--panel))}
+.board.latin .cell{display:grid;place-items:center;border-color:var(--line);color:var(--acc)}
+.board.latin .cell b{font:800 1.25em/1 Archivo,system-ui,sans-serif}
+.board.latin .cell.given{background:var(--panel);color:var(--ink);cursor:default}
+.board.latin .cell b.ghost{opacity:.45;outline:3px dashed var(--acc);outline-offset:4px;border-radius:4px}
+.board.latin .cell.sel{box-shadow:inset 0 0 0 3px var(--acc)}
+.board.latin .cell.hl{background:color-mix(in srgb,var(--mark) 40%,var(--paper))}
+.board.latin .cell.given.hl{background:color-mix(in srgb,var(--mark) 55%,var(--panel))}
 .cands{display:grid;grid-template-columns:repeat(3,1fr);width:86%;height:86%;align-items:center;justify-items:center;font-size:.48em;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .cands i{font-style:normal}
 .cands i.gone{color:var(--bad);text-decoration:line-through;text-decoration-thickness:2px;font-weight:700}
@@ -272,3 +272,26 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .band{padding-bottom:16px}
 .types{gap:6px}
 .type{border-radius:999px;padding:8px 14px;min-height:40px}
+/* Inequality: separate boxes with signs between them */
+.board[data-type=q] .cell.box{border:2px solid var(--thick);border-radius:6px}
+.sgn{display:grid;place-items:center;font:800 1.05em/1 Archivo,system-ui,sans-serif;color:var(--acc)}
+/* Cage maths: bold cage outlines, target in the corner */
+.board[data-type=m] .cell{border-right:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.board[data-type=m] .cell.r5{border-right:2.5px solid var(--thick)}.board[data-type=m] .cell.b5{border-bottom:2.5px solid var(--thick)}
+.board[data-type=m] .cell.l0{border-left:2.5px solid var(--thick)}.board[data-type=m] .cell.t0{border-top:2.5px solid var(--thick)}
+.cl{position:absolute;top:2px;left:4px;font:800 .5em/1 Archivo,system-ui,sans-serif;color:var(--ink);font-style:normal;white-space:nowrap;pointer-events:none}
+.board[data-type=m] .cands{margin-top:.5em;height:70%}
+/* Colour link */
+.fsvg .bg{fill:var(--paper)}
+.fsvg .fc{fill:var(--panel);stroke:none}
+.fsvg .fc.tint{fill-opacity:.28}
+.fsvg .fc.hl{stroke:#e0b800;stroke-width:4;fill-opacity:1}
+.fe line{display:none;stroke-linecap:round}
+.fe text{display:none;fill:var(--muted);font:700 .8em Atkinson Hyperlegible,sans-serif;text-anchor:middle;dominant-baseline:central}
+.fe[data-v="1"] line{display:inline}
+.fe[data-v="2"] text{display:inline}
+.fe.pv[data-p="1"] line{display:inline;stroke:var(--acc)!important;stroke-dasharray:5 6;stroke-width:5px!important}
+.fe.pv[data-p="2"] text{display:inline;fill:var(--acc)}
+.fe.bad line{stroke:var(--bad)!important}.fe.bad text{fill:var(--bad)}
+.fsvg .fd{stroke:rgba(0,0,0,.25);stroke-width:2}
+.board[data-type=f].solved .fe[data-v="2"] text{display:none}

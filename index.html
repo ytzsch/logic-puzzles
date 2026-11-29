@@ -36,6 +36,9 @@
       <button type="button" class="type" role="tab" data-type="h">Bridges</button>
       <button type="button" class="type" role="tab" data-type="y">Galaxies</button>
       <button type="button" class="type" role="tab" data-type="o">Loop</button>
+      <button type="button" class="type" role="tab" data-type="q">Inequality</button>
+      <button type="button" class="type" role="tab" data-type="m">Cage maths</button>
+      <button type="button" class="type" role="tab" data-type="f">Colour link</button>
     </div>
   </header>
   <div class="page">
@@ -87,7 +90,7 @@
         <div class="padNums" id="padNums"></div>
         <div class="padRow">
           <button type="button" class="btn" id="ruleOut" aria-pressed="false">✎ Rule out</button>
-          <label class="chk"><input type="checkbox" id="showCand"> Show possible heights</label>
+          <label class="chk"><input type="checkbox" id="showCand"> Show possible <span id="candWord">heights</span></label>
         </div>
       </div>
       <p class="note center" id="note"></p>
@@ -141,6 +144,10 @@
 <script src="bridges.js"></script>
 <script src="galaxies.js"></script>
 <script src="loop.js"></script>
+<script src="latin.js"></script>
+<script src="ineq.js"></script>
+<script src="cage.js"></script>
+<script src="flow.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

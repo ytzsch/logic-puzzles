@@ -295,3 +295,66 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .fe.bad line{stroke:var(--bad)!important}.fe.bad text{fill:var(--bad)}
 .fsvg .fd{stroke:rgba(0,0,0,.25);stroke-width:2}
 .board[data-type=f].solved .fe[data-v="2"] text{display:none}
+/* rectangles */
+.rsvg .rn{text-anchor:middle;dominant-baseline:central;font-weight:700;fill:var(--ink);pointer-events:none}
+.rsvg .rn.done{fill:var(--muted)}
+.rsvg .rn.over{fill:var(--bad)}
+/* cross sums */
+.board[data-type=x] .cell.blk{background:#3a4152;border-color:#3a4152;position:relative;cursor:default;color:#fff}
+.board[data-type=x] .cell.blk i{position:absolute;font:800 .62em/1 Archivo,system-ui,sans-serif;font-style:normal;color:#fff}
+.board[data-type=x] .cell.blk .xa{top:12%;right:10%}
+.board[data-type=x] .cell.blk .xd{bottom:12%;left:10%}
+.board[data-type=x] .cell.blk i.done{opacity:.45}
+.board[data-type=x] .cell.blk i.over{color:#ff9c84}
+.board[data-type=x] .cell.blk .xdiag{position:absolute;inset:0;width:100%;height:100%}
+.board[data-type=x] .cell.blk .xdiag line{stroke:#8b93a3;stroke-width:.35;vector-effect:non-scaling-stroke;stroke-width:1.2}
+.board[data-type=x] .cell.blk.hl{background:#3a4152}
+/* lights out */
+.board[data-type=u] .cell{background:#1d2340;border:2px solid var(--bg);border-radius:10px;transition:background .15s,box-shadow .15s;position:relative}
+.board[data-type=u] .cell.lit{background:#ffd23f;box-shadow:0 0 14px #ffd23f88 inset,0 0 10px #ffd23f66}
+.board[data-type=u] .cell.f::after{content:'';position:absolute;left:50%;top:50%;width:18%;height:18%;transform:translate(-50%,-50%);border-radius:50%;background:#8b93a3}
+.board[data-type=u] .cell.lit.f::after{background:#7a5c00}
+.board[data-type=u] .cell.tp{outline:3px dashed var(--acc);outline-offset:-5px}
+.board[data-type=u] .cell.hl:not(.lit){background:#2c3566}
+.board[data-type=u] .cell.hl.lit{box-shadow:0 0 0 3px #e0b800 inset}
+.board[data-type=u].solved .cell{background:#1d2340}
+/* code breaker */
+.csvg text{text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.csvg .crow{fill:var(--panel);stroke:var(--edge)}
+.csvg .cg.hl .crow{fill:color-mix(in srgb,var(--mark) 45%,var(--panel));stroke:#e0b800;stroke-width:2}
+.csvg .cnum,.csvg .clab{fill:var(--muted);font-weight:700}
+.csvg .peg{stroke:rgba(0,0,0,.35);stroke-width:1}
+.csvg .sc{stroke:var(--muted);stroke-width:1}
+.csvg .sc.b{fill:#121417;stroke:#121417}
+.csvg .sc.w{fill:#fff;stroke:#121417}
+.csvg .sc.e{fill:none;stroke:var(--line);stroke-dasharray:2 2}
+.csvg .ans{fill:var(--paper);stroke:var(--line);stroke-width:2;stroke-dasharray:4 3}
+.csvg .ans.set{stroke:rgba(0,0,0,.35);stroke-dasharray:none;stroke-width:1}
+.csvg .pnum{fill:var(--muted);font-size:.85em}
+.csvg .pnum.set{display:none}
+.csvg .cn rect{fill:var(--paper);stroke:var(--line)}
+.csvg .cn circle{display:none}
+.csvg .cn text{display:none;fill:var(--x);font-size:1.6em;font-weight:700}
+.csvg .cn[data-v="1"] circle{display:inline}
+.csvg .cn[data-v="2"] text{display:inline}
+.csvg .cn.pv[data-p="2"] text{display:inline;fill:var(--acc);opacity:.7}
+.csvg .cn.pv rect{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:5 3}
+.csvg .cn.bad rect{stroke:var(--bad);stroke-width:3}
+.csvg .cn.hl rect{fill:color-mix(in srgb,var(--mark) 40%,var(--paper))}
+/* kriss kross */
+.wsvg text{text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.wsvg .wc rect{fill:var(--paper);stroke:var(--thick);stroke-width:1.5}
+.wsvg .wc text{font-weight:800;fill:var(--ink)}
+.wsvg .wc.pv text{fill:var(--acc);opacity:.6}
+.wsvg .wc.pv rect{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:5 3}
+.wsvg .wc.sel rect{fill:color-mix(in srgb,var(--acc) 22%,var(--paper))}
+.wsvg .wc.hl rect{fill:color-mix(in srgb,var(--mark) 45%,var(--paper))}
+.wsvg .wc.bad rect{stroke:var(--bad);stroke-width:3}
+.wsvg .wh{text-anchor:start;fill:var(--muted);font-weight:700;font-size:.72em}
+.wsvg .ww rect{fill:var(--panel);stroke:var(--edge)}
+.wsvg .ww text{fill:var(--ink);font-weight:700;font-size:.78em;letter-spacing:.04em}
+.wsvg .ww.used text{fill:var(--muted);text-decoration:line-through;opacity:.6}
+.wsvg .ww.used rect{fill:none}
+.wsvg .ww.sel rect{fill:var(--acc);stroke:var(--acc)}
+.wsvg .ww.sel text{fill:var(--accink);text-decoration:none;opacity:1}
+.padNums.nine{gap:3px}.padNums.nine .pk{min-width:32px;padding:0 4px;font-size:18px}

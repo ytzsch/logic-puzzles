@@ -1,12 +1,12 @@
 # Logic puzzles
 
-Logic puzzles with hints that explain the reasoning, so you learn the rules instead of just getting the answer. Nonograms, Tents, Star battle, Binary, Light up, Skyscrapers, Islands, Bridges, Galaxies, Loop, Inequality, Cage maths and Colour link.
+Logic puzzles with hints that explain the reasoning, so you learn the rules instead of just getting the answer. Nonograms, Tents, Star battle, Binary, Light up, Skyscrapers, Islands, Bridges, Galaxies, Loop, Inequality, Cage maths, Colour link, Rectangles, Cross sums, Lights out, Code breaker and Kriss Kross.
 
 Site: https://ytzsch.github.io/logic-puzzles/
 
 - **Library**: a tab per puzzle type. 200 of each type in five star levels (`pack/`), three picture nonograms, and new puzzles made on the phone at a chosen size and level. Progress is kept on the device.
 - **Hints** come in three taps: where to look and which rule; the reasoning, with the squares marked; then fill it in. Mistakes are pointed out first. **Watch it solve** steps through the rest.
-- **Share**: a QR code and link for the app (home page) or for one puzzle (in the player). A puzzle made on a phone travels in the link itself (`#c/<w>x<h>.<stars>.<hex>` for nonograms, `#t/<w>x<h>.<stars>.<squares>` for tents, `#s/…` star battles, `#b/…` binary, `#l/…` light up, `#k/…` skyscrapers, `#i/…` islands, `#h/…` bridges, `#y/…` galaxies, `#o/…` loop, `#q/…` inequality, `#m/…` cage maths, `#f/…` colour link) and is saved on the other phone when opened.
+- **Share**: a QR code and link for the app (home page) or for one puzzle (in the player). A puzzle made on a phone travels in the link itself (`#c/<w>x<h>.<stars>.<hex>` for nonograms, `#t/<w>x<h>.<stars>.<squares>` for tents, `#s/…` star battles, `#b/…` binary, `#l/…` light up, `#k/…` skyscrapers, `#i/…` islands, `#h/…` bridges, `#y/…` galaxies, `#o/…` loop, `#q/…` inequality, `#m/…` cage maths, `#f/…` colour link, `#r/…` rectangles, `#x/…` cross sums, `#u/…` lights out, `#v/…` code breaker, `#w/…` kriss kross) and is saved on the other phone when opened.
 - **App**: installable (add to home screen) and works offline (`sw.js`, `manifest.webmanifest`).
 
 ## The rules
@@ -25,6 +25,11 @@ Every hint uses the easiest rule that finds something.
 - Inequality: 1 Singles, 2 Signs, 3 Pairs, 4 Line options, 5 What if…. Number pad as Skyscrapers.
 - Cage maths: 1 Singles, 2 Cage options, 3 Pairs, 4 What if…. Levels are set by how the cages are built (biggest cage, single-square cages, share of + cages), and a puzzle is kept only if the rules solve it.
 - Colour link: 1 Full squares, 2 Don't mix colours, 3 No loops, 4 What if…. Drag to draw paths. The generator joins paths that never run alongside themselves, which makes one answer far more likely.
+- Rectangles: 1 Only one shape, 2 In every shape, 3 Only one number reaches, 4 Leaves no room, 5 What if…. Drag corner to corner to draw. The generator moves numbers around inside their rectangles while the puzzle gets harder.
+- Cross sums: 1 Last square, 2 Singles, 3 Sum options, 4 Fit the run, 5 What if…. Where the rules get stuck the generator gives a square's number away, then takes back every given the rules can do without.
+- Lights out: 1 Chase the lights down, 2 Fix the top row. Stars go by size.
+- Code breaker: 1 One colour each, 2 Scored nothing, 3 None in place, 4 One clue, 5 Two clues together, 6 All the clues. Codes use different colours; clues are guesses kept only while each one is needed.
+- Kriss Kross: 1 Only one that long, 2 Only word that fits, 3 Only place it fits, 4 What if…. Words come from `words.js`.
 - Light up: 1 Numbers, 2 Only one way to light it, 3 Number options (incl. squares every option lights), 4 Leaves a square dark, 5 What if….
 
 ## Files
@@ -40,8 +45,10 @@ Every hint uses the easiest rule that finds something.
 - `loop.js`: loop (edges indexed horizontal then vertical; the generator grows a region with no holes, uses its outline as the loop, then removes numbers while the rules can still solve it)
 - `latin.js`: shared number-grid logic (possible numbers, singles, pairs, What if…), used by `ineq.js` and `cage.js`
 - `flow.js`: colour link
+- `rect.js`, `cross.js`, `lightsout.js`, `codebreak.js`, `wordfit.js`: Rectangles, Cross sums, Lights out, Code breaker and Kriss Kross
+- `words.js`: about 3,000 common English words (3 to 8 letters) from SCOWL size 10, English and British. Copyright 2000-2016 by Kevin Atkinson; permission to use, copy, modify, distribute and sell is granted without fee provided the copyright notice and permission notice appear in supporting documentation. A few words were left out on purpose.
 - `binary.js`, `lightup.js`: the same for Binary and Light up (generators carve givens or numbers away while the rules can still solve the puzzle)
 - `worker.js` runs the generators in the background
 - `qrcode.js`: QR code generator (Kazuhiko Arase, MIT licence)
-- `tools/make-pack.js`, `tools/make-tents.js`, `tools/make-stars.js`, `tools/make-binary.js`, `tools/make-lightup.js`, `tools/make-sky.js`, `tools/make-islands.js`, `tools/make-bridges.js`, `tools/make-galaxies.js`, `tools/make-loop.js`, `tools/make-ineq.js`, `tools/make-cage.js` and `tools/make-flow.js`: make the puzzle packs, one level at a time: `node tools/make-pack.js <level> <count>`
+- `tools/make-pack.js`, `tools/make-tents.js`, `tools/make-stars.js`, `tools/make-binary.js`, `tools/make-lightup.js`, `tools/make-sky.js`, `tools/make-islands.js`, `tools/make-bridges.js`, `tools/make-galaxies.js`, `tools/make-loop.js`, `tools/make-ineq.js`, `tools/make-cage.js` `tools/make-flow.js` and `tools/make-generic.js` (any engine with a `generate()`: `node tools/make-generic.js rect.js rect <level> 5,7,9`): make the puzzle packs, one level at a time: `node tools/make-pack.js <level> <count>`
 - `.github/workflows/pages.yml`: deploys to GitHub Pages on every push to main

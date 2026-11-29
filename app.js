@@ -28,7 +28,7 @@ function latinRender(P,G,el,i,t,C,pre){pre=pre||'';const v=G[i];if(v>0){el.inner
   const pv=t!=null&&t>0?t:0,gone=t!=null&&t<0?(-t)&~(G[i]<0?-G[i]:0):0;
   if(pv){el.innerHTML=pre+`<b class="ghost">${pv}</b>`;return}
   if(!store.cand&&!gone){el.innerHTML=pre;return}
-  let h=pre+`<span class="cands" style="--cc:${P.w<=4?2:3}">`;for(let d=1;d<=P.w;d++){const on=C[i]&(1<<d),x=gone&(1<<d);h+=`<i class="${x?'gone':''}">${on||x?d:''}</i>`}el.innerHTML=h+'</span>'}
+  const N=P.n||P.w;let h=pre+`<span class="cands" style="--cc:${N<=4?2:3}">`;for(let d=1;d<=N;d++){const on=C[i]&(1<<d),x=gone&(1<<d);h+=`<i class="${x?'gone':''}">${on||x?d:''}</i>`}el.innerHTML=h+'</span>'}
 const latinWrong=(P,G,i)=>!P.lock[i]&&((G[i]>0&&G[i]!==P.sol[i])||(G[i]<0&&((-G[i])&(1<<P.sol[i]))));
 const latinMistake=word=>(P,G,i)=>G[i]>0?`The square at ${cellName(P.w,i)} has ${G[i]}, which isn't its ${word}`:`The square at ${cellName(P.w,i)} has its real ${word} ruled out`;
 const latinSolved=(P,G)=>G.every((v,i)=>v===P.sol[i]);
@@ -272,6 +272,147 @@ const TYPES={
   lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
   render:(P,G,el,i,t,C)=>latinRender(P,G,el,i,t,C,P.lab[i]?`<i class="cl">${P.lab[i]}</i>`:''),
   code:P=>`m/${P.w}x${P.w}.${P.stars}.${P.s}`},
+ r:{name:'Rectangles',one:'rectangles puzzle',pack:'rect',sizes:[5,7,9,12],def:7,rules:RC.RULES,tools:null,svg:true,keep:true,
+  marks:'Squares to add are tinted in the rectangle\'s colour and outlined in blue.',
+  howto:'Split the grid into rectangles (squares count too). Each rectangle has exactly one number in it, and that number is how many squares it covers.',
+  note:'Drag from one corner to the opposite corner to draw a rectangle round a number. Tap a rectangle, or long-press it, to rub it out.',
+  intro:'Divide the whole grid into rectangles; a square is a rectangle too. Every rectangle contains exactly one number, and the number says how many squares the rectangle covers. Every square can be worked out with these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=RC.dec(w,h,s),r=RC.solve(p),P={type:'r',id,name,w,h,s,num:p.num,nums:p.nums,sol:r.g,stars,cnt,init:new Array(w*h).fill(0),rows:[],cols:[]};
+    if(!cnt){const q=RC.rate(p);P.cnt=q.cnt;P.stars=stars||q.stars}return P},
+  wrong:(P,G,i)=>G[i]>0&&G[i]!==P.sol[i],
+  mistake:(P,G,i)=>`The square at ${cellName(P.w,i)} is in the wrong rectangle`,
+  solved:(P,G)=>G.every((v,i)=>v===P.sol[i]),
+  left:(P,G)=>{const n=G.filter(v=>!v).length;return`${n} square${n===1?'':'s'} still to cover.`},
+  step(P,G){const s=RC.findStep(P,G.slice());if(!s)return null;const h=s.hl||[];
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:h,title:h.length===1&&P.num[h[0]]?`Look at the ${P.num[h[0]]} at ${cellName(P.w,h[0])}`:h.length===1?`Look at ${cellName(P.w,h[0])}`:'Look at the marked squares'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  svgDraw(P,c){let h=`<svg class="gsvg rsvg" viewBox="0 0 ${P.w*c} ${P.h*c}" width="${P.w*c}" height="${P.h*c}" style="font-size:${c*.48}px" role="img" aria-label="Rectangles puzzle">`;
+    for(let i=0;i<P.w*P.h;i++)h+=`<rect class="gc" id="gc${i}" x="${i%P.w*c}" y="${Math.floor(i/P.w)*c}" width="${c}" height="${c}"/>`;
+    for(let i=0;i<P.w*P.h;i++){const x=i%P.w*c,y=Math.floor(i/P.w)*c;if(i%P.w<P.w-1)h+=`<line class="ew" id="er${i}" x1="${x+c}" y1="${y}" x2="${x+c}" y2="${y+c}"/>`;if(Math.floor(i/P.w)<P.h-1)h+=`<line class="ew" id="eb${i}" x1="${x}" y1="${y+c}" x2="${x+c}" y2="${y+c}"/>`}
+    h+=`<rect class="frame" x="1" y="1" width="${P.w*c-2}" height="${P.h*c-2}"/>`;
+    P.nums.forEach(({i,n},k)=>{h+=`<text class="rn" id="rn${k}" x="${(i%P.w+.5)*c}" y="${(Math.floor(i/P.w)+.5)*c}">${n}</text>`});
+    return h+'</svg>'},
+  svgPaint(P,G,o){const pv=new Map((o.preview||[]).map(([i,v])=>[i,v])),hl=new Set(o.hl||[]),Y=TYPES.y,cnt=new Map();G.forEach(v=>{if(v)cnt.set(v,(cnt.get(v)||0)+1)});
+    for(let i=0;i<P.w*P.h;i++){const el=$('gc'+i);if(!el)return;const v=G[i],t=pv.get(i);
+      el.style.fill=v?Y.colour(v-1):t?Y.colour(t-1,.45):'';el.classList.toggle('pv',t!=null);el.classList.toggle('bad',o.bad.has(i));el.classList.toggle('hl',hl.has(i));
+      const R=$('er'+i),B=$('eb'+i);if(R)R.classList.toggle('wall',(v||G[i+1])&&v!==G[i+1]);if(B)B.classList.toggle('wall',(v||G[i+P.w])&&v!==G[i+P.w])}
+    P.nums.forEach(({n},k)=>{const t=$('rn'+k);if(!t)return;const c=cnt.get(k+1)||0;t.classList.toggle('done',c===n);t.classList.toggle('over',c>n)})},
+  box(P,a,b){const w=P.w,r0=Math.min(Math.floor(a/w),Math.floor(b/w)),r1=Math.max(Math.floor(a/w),Math.floor(b/w)),c0=Math.min(a%w,b%w),c1=Math.max(a%w,b%w),o=[];for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)o.push(r*w+c);return o},
+  svgBox(P,G,a,b){const cells=this.box(P,a,b),ks=P.nums.map((x,k)=>k).filter(k=>cells.includes(P.nums[k].i));
+    if(ks.length>1)return[];if(!ks.length)return cells.filter(i=>G[i]).map(i=>[i,0]);const k=ks[0]+1,set=new Set(cells),out=[];
+    G.forEach((v,i)=>{if(v===k&&!set.has(i))out.push([i,0])});for(const i of cells)if(G[i]!==k)out.push([i,k]);return out},
+  svgTap(P,G,x,y){const c=Math.floor(x),r=Math.floor(y);if(c<0||c>=P.w||r<0||r>=P.h)return[];const i=r*P.w+c;
+    if(G[i]){const v=G[i];return G.map((g,j)=>g===v?[j,0]:null).filter(Boolean)}
+    if(P.num[i]===1)return[[i,P.nums.findIndex(x=>x.i===i)+1]];
+    $('note').textContent='Drag from one corner of a rectangle to the opposite corner to draw it.';return[]},
+  code:P=>`r/${P.w}x${P.h}.${P.stars}.${P.s}`},
+ x:{name:'Cross sums',one:'cross sums puzzle',pack:'cross',sizes:[6,8,10],def:8,rules:XS.RULES,tools:null,pad:true,keep:true,word:'number',
+  marks:'New numbers are shown faintly; numbers to rule out are struck through.',
+  howto:'Write 1 to 9 in the white squares. Each run of white squares, across or down, adds up to the total in the dark square at its start (across totals at the top right, down totals at the bottom left), and no number is used twice in a run.',
+  note:'Tap a square, then a number. Use Rule out to strike a number off a square. Bold numbers are given.',
+  intro:'Fill every white square with a number from 1 to 9. A run is a line of white squares across or down; the dark square at its start shows its total (the across total in the top-right corner, the down total in the bottom-left). The numbers in a run must add up to its total, and a run never uses the same number twice. A few squares may be given to start you off. Every square can be worked out with these five rules, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=XS.dec(w,h,s),r=XS.solve(p),P={type:'x',id,name,w,h,s,n:9,blk:p.blk,ac:p.ac,dn:p.dn,sol:r.g.map((v,i)=>p.blk[i]?0:v),init:p.init,lock:p.blk.map((b,i)=>b||p.init[i]?1:0),stars,cnt,rows:[],cols:[]};
+    if(!cnt){const q=XS.rate(p);P.cnt=q.cnt;P.stars=stars||q.stars}return P},
+  wrong:latinWrong,mistake:latinMistake('number'),solved:(P,G)=>G.every((v,i)=>P.blk[i]||v===P.sol[i]),
+  step(P,G){const s=XS.findStep(P,G.slice());if(!s)return null;const h=s.hl||[];
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:h,title:h.length===1?`Look at ${cellName(P.w,h[0])}`:'Look at the marked run'}},
+  left:(P,G)=>{const n=G.filter((v,i)=>!P.blk[i]&&v<=0).length;return`${n} square${n===1?'':'s'} still to fill.`},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  cands:(P,G)=>XS.cands(P,G),
+  cellClass:(P,i)=>P.blk[i]?'blk':P.init[i]?'given':'',
+  render(P,G,el,i,t,C){if(!P.blk[i])return latinRender(P,G,el,i,t,C);
+    const st=k=>{const r=XS.runs(P).find(x=>x.clue===i&&x.dir===k);if(!r)return'';const v=r.cells.map(j=>G[j]);if(v.some(x=>x<=0))return'';return v.reduce((a,b)=>a+b,0)===r.sum&&new Set(v).size===v.length?'done':'over'};
+    el.innerHTML=(P.ac[i]?`<i class="xa ${st('a')}">${P.ac[i]}</i>`:'')+(P.dn[i]?`<i class="xd ${st('d')}">${P.dn[i]}</i>`:'')+(P.ac[i]||P.dn[i]?'<svg class="xdiag" viewBox="0 0 10 10" preserveAspectRatio="none"><line x1="0" y1="0" x2="10" y2="10"/></svg>':'')},
+  code:P=>`x/${P.w}x${P.h}.${P.stars}.${P.s}`},
+ u:{name:'Lights out',one:'lights out puzzle',pack:'lights',sizes:[4,5,6,7,8],def:5,rules:LO.RULES,tools:null,toggle:true,keep:true,
+  marks:'The squares to press are outlined in blue.',
+  howto:'Pressing a square switches it and the squares right beside it (left, right, above and below) from on to off, or off to on. Switch every light off.',
+  note:'Tap a square to press it. A small dot shows squares you have pressed; pressing one again undoes it.',
+  intro:'Each square is a light. Pressing a square switches it and its neighbours to the left, right, above and below: lights that were on go off, and lights that were off come on. Switch every light off. The order of presses never matters, and pressing a square twice is the same as not pressing it, so the puzzle is really about which squares to press. These two rules always get you there.',
+  build(id,name,w,h,s,stars,cnt){const p=LO.dec(w,h,s),r=LO.rate(p),P={type:'u',id,name,w,h:w,s,on:p.on,sol:r.sol,init:new Array(w*w).fill(0),stars:stars||r.stars,cnt:cnt||r.cnt,presses:r.presses,rows:[],cols:[]};return P},
+  wrong:()=>false,
+  solved:(P,G)=>!LO.lights(P,G).includes(1),
+  left:(P,G)=>{const n=LO.lights(P,G).filter(x=>x).length;return`${n} light${n===1?' is':'s are'} still on. It can be done in ${P.presses} presses.`},
+  step(P,G){const s=LO.findStep(P,G.slice());if(!s)return null;return{lv:s.lv,cells:s.cells,text:s.text,lines:s.lines,hl:s.hl,title:s.lv===1?`Look at row ${s.lines[0][1]+1}`:'Look at the bottom row'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  decorate(P,G,els){const L=LO.lights(P,G);els.forEach((el,i)=>el.classList.toggle('lit',!!L[i]))},
+  code:P=>`u/${P.w}x${P.w}.${P.stars}.${P.s}`},
+ v:{dims:(w,h)=>`${w} pegs, ${h} colours`,name:'Code breaker',one:'code breaker puzzle',pack:'code',sizes:[4,5],def:4,rules:CB.RULES,tools:null,svg:true,keep:true,
+  marks:'Crosses to add are dashed in blue.',
+  howto:'Find the secret code: a row of pegs, each a different colour. Each clue is a guess with its score: a black peg for every colour in the right place, a white peg for every colour in the code but in the wrong place. The pegs don\'t say which colours they belong to.',
+  note:'Use the grid below the clues for notes: each column is a position, each row a colour. Tap a square to cross it out, tap again to mark that colour as the answer, and again to clear it.',
+  intro:'The code is a row of pegs, each a different colour. Every clue is a guess and its score: one black peg for each colour that is right and in the right place, one white peg for each colour that is in the code but somewhere else. The score doesn\'t say which pegs earned it. Exactly one code fits every clue. Use the grid of positions and colours to cross out what can\'t be and mark what must be. These six rules always find it, and hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=CB.dec(w,h,s),r=CB.solve(p),P={type:'v',id,name,w,h,s,clues:p.clues,code:r.code,sol:r.g.map(v=>v===1?1:2),stars,cnt,init:new Array(w*h).fill(0),rows:[],cols:[]};
+    if(!cnt){const q=CB.rate(p);P.cnt=q.cnt;P.stars=stars||q.stars}return P},
+  wrong:(P,G,i)=>(G[i]===1&&P.sol[i]!==1)||(G[i]===2&&P.sol[i]===1),
+  mistake:(P,G,i)=>{const c=Math.floor(i/P.w),k=i%P.w;return G[i]===1?`Position ${k+1} is marked ${CB.NAMES[c]}, but it isn't`:`${CB.NAMES[c][0].toUpperCase()+CB.NAMES[c].slice(1)} is crossed out for position ${k+1}, but that's where it goes`},
+  solved:(P,G)=>P.code.every((c,k)=>G[c*P.w+k]===1)&&G.every((v,i)=>v!==1||P.sol[i]===1),
+  left:(P,G)=>{const n=P.code.filter((c,k)=>G[c*P.w+k]!==1).length;return`${n} position${n===1?'':'s'} still to find.`},
+  step(P,G){const s=CB.findStep(P,G.slice());if(!s)return null;const I=s.hlI||[];
+    return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:s.hl||[],hlI:I,title:I.length===1?`Look at clue ${I[0]+1}`:I.length===2?`Look at clues ${I[0]+1} and ${I[1]+1}`:I.length?'Look at all the clues':'Look at the notes grid'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  hex:['#e53935','#1e63d6','#2e9e44','#f2c200','#f57c00','#8e44ad','#e75ea6','#1aa39a'],
+  geo(P){const m=P.clues.length,top=m*1.05+0.25+1.1+0.35;return{L:1.1,top,W:1.1+P.w+2.1,H:top+P.h}},
+  span(P){const g=this.geo(P);return{w:g.W,h:g.H,ox:g.L,oy:g.top}},
+  svgDraw(P,c){const T0=TYPES.v,g=T0.geo(P),X=u=>u*c;let h=`<svg class="csvg" viewBox="0 0 ${X(g.W)} ${X(g.H)}" width="${X(g.W)}" height="${X(g.H)}" style="font-size:${c*.36}px" role="img" aria-label="Code breaker puzzle">`;
+    P.clues.forEach((C,k)=>{const y=k*1.05;h+=`<g class="cg" id="cg${k}"><rect class="crow" x="${X(.1)}" y="${X(y)}" width="${X(g.W-.2)}" height="${X(.95)}" rx="${c*.2}"/><text class="cnum" x="${X(.55)}" y="${X(y+.48)}">${k+1}</text>`;
+      C.g.forEach((col,j)=>{h+=`<circle cx="${X(g.L+j+.5)}" cy="${X(y+.48)}" r="${c*.32}" fill="${T0.hex[col]}" class="peg"/>`});
+      const sc=[...Array(C.b).fill('b'),...Array(C.w).fill('w')],x0=g.L+P.w+.25;for(let q=0;q<P.w;q++){const cx=x0+(q%3)*.55+.27,cy=y+(q<3?.27:.7);h+=`<circle cx="${X(cx)}" cy="${X(cy)}" r="${c*.15}" class="sc ${sc[q]||'e'}"/>`}h+='</g>'});
+    const ay=P.clues.length*1.05+.25;h+=`<text class="clab" x="${X(.55)}" y="${X(ay+.55)}">?</text>`;
+    for(let j=0;j<P.w;j++)h+=`<circle class="ans" id="ans${j}" cx="${X(g.L+j+.5)}" cy="${X(ay+.55)}" r="${c*.36}"/><text class="pnum" x="${X(g.L+j+.5)}" y="${X(ay+.55)}" id="ant${j}">${j+1}</text>`;
+    for(let r=0;r<P.h;r++){const y=g.top+r;h+=`<circle cx="${X(.55)}" cy="${X(y+.5)}" r="${c*.3}" fill="${T0.hex[r]}" class="peg"/>`;
+      for(let j=0;j<P.w;j++){const i=r*P.w+j;h+=`<g class="cn" id="cn${i}"><rect x="${X(g.L+j)+1}" y="${X(y)+1}" width="${c-2}" height="${c-2}" rx="4"/><circle cx="${X(g.L+j+.5)}" cy="${X(y+.5)}" r="${c*.26}" fill="${T0.hex[r]}"/><text x="${X(g.L+j+.5)}" y="${X(y+.5)}">×</text></g>`}}
+    return h+'</svg>'},
+  svgPaint(P,G,o){const pv=new Map((o.preview||[]).map(([i,v])=>[i,v])),hl=new Set(o.hl||[]),hi=new Set(o.hlI||[]),T0=TYPES.v;
+    for(let i=0;i<P.w*P.h;i++){const el=$('cn'+i);if(!el)return;el.dataset.v=G[i];const t=pv.get(i);el.classList.toggle('pv',t!=null);if(t!=null)el.dataset.p=t;el.classList.toggle('bad',o.bad.has(i));el.classList.toggle('hl',hl.has(i))}
+    P.clues.forEach((_,k)=>$('cg'+k)?.classList.toggle('hl',hi.has(k)));
+    for(let j=0;j<P.w;j++){let c=-1;for(let r=0;r<P.h;r++)if(G[r*P.w+j]===1)c=r;const a=$('ans'+j);if(a){a.style.fill=c>=0?T0.hex[c]:'';a.classList.toggle('set',c>=0)}$('ant'+j)?.classList.toggle('set',c>=0)}},
+  svgTap(P,G,x,y,long){const c=Math.floor(x),r=Math.floor(y);if(c<0||c>=P.w||r<0||r>=P.h)return[];const i=r*P.w+c,v=G[i];return[[i,long?(v===1?0:1):v===0?2:v===2?1:0]]},
+  code:P=>`v/${P.w}x${P.h}.${P.stars}.${P.s}`},
+ w:{name:'Kriss Kross',one:'kriss kross puzzle',pack:'words',sizes:[7,9,11,13],def:9,rules:WF.RULES,tools:null,svg:true,keep:true,
+  marks:'Letters to write in are shown faintly in blue.',
+  howto:'Fit every word in the list into the grid, one letter in each square, reading across or down. Where words cross they share a letter. Every word is used once.',
+  note:'Tap a space in the grid (tap again to switch between across and down), then tap a word in the list to write it in. Or tap the word first. Long-press a space to rub its word out.',
+  intro:'Every word in the list goes into the grid exactly once, across or down, one letter to a square. Words that cross share the letter in that square. There is only one way to fit them all, and it can be worked out without guessing using these four rules. Hints always use the easiest one that finds something.',
+  build(id,name,w,h,s,stars,cnt){const p=WF.dec(w,h,s);Object.assign(p,{type:'w',id,name,s,stars,cnt,code:p.sol.map(x=>x?WF.code(x):0),init:new Array(w*h).fill(0),rows:[],cols:[],selS:null,selW:null});
+    if(!cnt){const q=WF.rate(p);p.cnt=q.cnt;p.stars=stars||q.stars}return p},
+  doneG:P=>P.code.slice(),
+  wrong:(P,G,i)=>G[i]>0&&G[i]!==P.code[i],
+  mistake:(P,G,i)=>`The ${WF.letter(G[i]).toUpperCase()} at ${cellName(P.w,i)} is wrong`,
+  solved:(P,G)=>P.code.every((v,i)=>!v||G[i]===v),
+  left:(P,G)=>{const n=TYPES.w.used(P,G).filter(x=>!x).length;return`${n} word${n===1?'':'s'} still to place.`},
+  step(P,G){const s=WF.findStep(P,G.slice());if(!s)return null;return{lv:s.lv,cells:s.cells,text:s.text,lines:[],hl:s.hl||[],title:'Look at the marked space'}},
+  lineState:()=>'',clue:()=>'',clueCount:()=>0,rowClueW:()=>0,
+  /* which words in the list are already in the grid */
+  used(P,G){const S=WF.slots(P),u=P.words.map(()=>false);for(const sl of S){const t=sl.cells.map(i=>G[i]?WF.letter(G[i]):'.').join('');if(t.includes('.'))continue;const j=P.words.findIndex((x,k)=>x===t&&!u[k]);if(j>=0)u[j]=true}return u},
+  list(P){if(P._lay)return P._lay;const W=Math.max(P.w,7),items=[];let y=P.h+.5,len=0,x=0;
+    P.words.forEach((wd,k)=>{if(wd.length!==len){len=wd.length;if(x>0)y+=.8;y+=.15;items.push({head:`${len} letters`,x:0,y});y+=.6;x=0}const bw=wd.length*.38+.5;if(x+bw>W){x=0;y+=.8}items.push({k,wd,x,y,bw});x+=bw+.2});
+    return P._lay={W,H:y+1,items}},
+  span(P){const l=this.list(P);return{w:l.W,h:l.H,ox:0,oy:0}},
+  svgDraw(P,c){const l=TYPES.w.list(P),X=u=>u*c;let h=`<svg class="wsvg" viewBox="0 0 ${X(l.W)} ${X(l.H)}" width="${X(l.W)}" height="${X(l.H)}" style="font-size:${c*.5}px" role="img" aria-label="Kriss Kross puzzle">`;
+    for(let i=0;i<P.w*P.h;i++)if(P.sol[i])h+=`<g class="wc" id="wc${i}"><rect x="${X(i%P.w)+1}" y="${X(Math.floor(i/P.w))+1}" width="${c-2}" height="${c-2}" rx="3"/><text x="${X(i%P.w+.5)}" y="${X(Math.floor(i/P.w)+.54)}"></text></g>`;
+    for(const it of l.items){if(it.head){h+=`<text class="wh" x="0" y="${X(it.y+.3)}">${it.head}</text>`;continue}
+      h+=`<g class="ww" id="ww${it.k}"><rect x="${X(it.x)}" y="${X(it.y)}" width="${X(it.bw)}" height="${X(.66)}" rx="${c*.15}"/><text x="${X(it.x+it.bw/2)}" y="${X(it.y+.35)}">${it.wd.toUpperCase()}</text></g>`}
+    return h+'</svg>'},
+  svgPaint(P,G,o){const pv=new Map((o.preview||[]).map(([i,v])=>[i,v])),hl=new Set(o.hl||[]),S=WF.slots(P),sel=P.selS!=null&&!o.solved?new Set(S[P.selS].cells):new Set();
+    for(let i=0;i<P.w*P.h;i++){const el=$('wc'+i);if(!el)continue;const t=pv.get(i),v=G[i];el.querySelector('text').textContent=v?WF.letter(v).toUpperCase():t?WF.letter(t).toUpperCase():'';
+      el.classList.toggle('pv',t!=null&&!v);el.classList.toggle('bad',o.bad.has(i));el.classList.toggle('hl',hl.has(i));el.classList.toggle('sel',sel.has(i))}
+    const u=TYPES.w.used(P,G);P.words.forEach((_,k)=>{const el=$('ww'+k);if(!el)return;el.classList.toggle('used',u[k]);el.classList.toggle('sel',P.selW===k&&!o.solved)})},
+  fit(P,G,sl,wd){if(wd.length!==sl.len)return`${wd.toUpperCase()} has ${wd.length} letters, but that space has ${sl.len}.`;
+    for(let x=0;x<sl.len;x++){const v=G[sl.cells[x]];if(v&&WF.letter(v)!==wd[x])return`${wd.toUpperCase()} doesn't fit there: letter ${x+1} would be ${wd[x].toUpperCase()}, but the square already has ${WF.letter(v).toUpperCase()}. Long-press the crossing word to rub it out first.`}return''},
+  placeIn(P,G,k,wd){const S=WF.slots(P),sl=S[k],err=this.fit(P,G,sl,wd);if(err){$('note').textContent=err;return[]}$('note').textContent=this.note;P.selW=null;
+    return sl.cells.map((i,x)=>[i,WF.code(wd[x])]).filter(([i,v])=>G[i]!==v)},
+  svgTap(P,G,x,y,long){const T0=TYPES.w,S=WF.slots(P);
+    if(y>=P.h){const l=T0.list(P),it=l.items.find(t=>!t.head&&x>=t.x&&x<=t.x+t.bw&&y>=t.y&&y<=t.y+.66);if(!it)return[];
+      if(P.selS!=null&&S[P.selS].len===it.wd.length){const ch=T0.placeIn(P,G,P.selS,it.wd);if(ch.length)P.selS=null;return ch}
+      P.selW=P.selW===it.k?null:it.k;if(P.selS!=null&&P.selW!=null)P.selS=null;paint();return[]}
+    const c=Math.floor(x),r=Math.floor(y);if(c<0||c>=P.w||r<0)return[];const i=r*P.w+c;if(!P.sol[i])return[];
+    const mine=S.map((s,k)=>s.cells.includes(i)?k:-1).filter(k=>k>=0);if(!mine.length)return[];
+    if(long){const k=mine.includes(P.selS)?P.selS:mine[0],full=new Set();S.forEach((s,j)=>{if(j!==k&&s.cells.every(q=>G[q]))s.cells.forEach(q=>full.add(q))});return S[k].cells.filter(q=>G[q]&&!full.has(q)).map(q=>[q,0])}
+    if(P.selW!=null){const wd=P.words[P.selW],fits=mine.filter(k=>S[k].len===wd.length);if(fits.length){const k=fits.includes(P.selS)?P.selS:fits[0];P.selS=null;return T0.placeIn(P,G,k,wd)}
+      $('note').textContent=`${wd.toUpperCase()} has ${wd.length} letters; no ${wd.length}-letter space goes through that square.`;return[]}
+    P.selS=mine.length>1&&P.selS===mine[0]?mine[1]:mine.includes(P.selS)&&mine.length===1?null:mine[0];paint();return[]},
+  code:P=>`w/${P.w}x${P.h}.${P.stars}.${P.s}`},
  f:{name:'Colour link',one:'colour link puzzle',pack:'flow',sizes:[5,6,7,8],def:6,rules:FL.RULES,tools:null,svg:true,keep:true,
   marks:'Links to make are dashed in blue; × marks squares that aren\'t joined.',
   howto:'Join each pair of matching coloured dots with a path. Paths go across and down through the squares, never cross or branch, and between them they fill every square.',
@@ -302,23 +443,23 @@ const TYPES={
   svgDrag(P,G,a,b){const e=this.link(P,a,b);return[[e,G[e]===1?0:1]]},
   code:P=>`f/${P.w}x${P.h}.${P.stars}.${P.s}`}
 };
-const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR,y:GX,o:LP,q:IQ,m:CG,f:FL};
+const GEN={n:NG,t:TN,s:SB,b:BN,l:LU,k:SK,i:IS,h:BR,y:GX,o:LP,q:IQ,m:CG,f:FL,r:RC,x:XS,u:LO,v:CB,w:WF};
 const TYPE=k=>TYPES[k]||TYPES.n;
 /* ---------- puzzles ---------- */
 const PACK={};
 const loadPack=(t,l)=>PACK[t+l]||(PACK[t+l]=fetch(`pack/${TYPE(t).pack}-${l}.json`).then(r=>r.json()).catch(()=>[]));
 async function getPuzzle(id){
-  let m=id.match(/^([ntsblkihyoqmf])([1-5])-(\d+)$/);
+  let m=id.match(/^([ntsblkihyoqmfrxuvw])([1-5])-(\d+)$/);
   if(m){const p=(await loadPack(m[1],+m[2]))[+m[3]-1];if(!p)return null;return TYPE(m[1]).build(id,`${STARS[m[2]]} ${m[3]}`,p.w,p.h,p.s,+m[2],p.cnt)}
   if(id.startsWith('pic-')){const P=PICS[id.slice(4)];if(!P)return null;const r=P[2].split('|');return TYPES.n.build(id,P[0],P[1],r.length,r.join('').replace(/#/g,'1').replace(/\./g,'0'))}
   const c=store.custom[id];if(c)return TYPE(c.type).build(id,c.name,c.w,c.h,c.s,c.stars,c.cnt);
   return null}
-async function nextId(id){const m=id.match(/^([ntsblkihyoqmf])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
+async function nextId(id){const m=id.match(/^([ntsblkihyoqmfrxuvw])([1-5])-(\d+)$/);if(!m)return null;const t=m[1];let l=+m[2],i=+m[3];const pk=await loadPack(t,l);
   if(i<pk.length)return`${t}${l}-${i+1}`;return l<5?`${t}${l+1}-1`:null}
 /* ---------- library ---------- */
 function setTab(t){store.tab=t;persist();document.querySelectorAll('.type[data-type]').forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const T=TYPE(t);$('howto').textContent=T.howto;
-  $('mkSize').innerHTML=T.sizes.map(n=>`<option value="${n}"${n===T.def?' selected':''}>${n} × ${n}</option>`).join('');$('mkStatus').textContent='';renderHome()}
+  $('mkSize').innerHTML=T.sizes.map(n=>`<option value="${n}"${n===T.def?' selected':''}>${T.dims?n+' pegs':n+' × '+n}</option>`).join('');$('mkStatus').textContent='';renderHome()}
 document.querySelectorAll('.type[data-type]').forEach(b=>b.onclick=()=>setTab(b.dataset.type));
 async function renderHome(){
   const t=store.tab,packs=await Promise.all([1,2,3,4,5].map(l=>loadPack(t,l)));if(store.tab!==t)return;
@@ -326,9 +467,9 @@ async function renderHome(){
   let h='';
   if(t==='n')h+=`<div class="lvl"><h2>Pictures</h2><span class="cnt">a good place to start</span></div><div class="tiles">${Object.entries(PICS).map(([k,P])=>tile('pic-'+k,'',esc(P[0]))).join('')}</div>`;
   const mine=Object.entries(store.custom).filter(([,c])=>(c.type||'n')===t).sort((a,b)=>b[1].made-a[1].made);
-  if(mine.length)h+=`<div class="lvl"><h2>Made or shared with you</h2><span class="cnt">${mine.length}</span></div><div class="tiles">${mine.map(([id,c])=>tile(id,'★'+c.stars,c.w+'×'+c.h)).join('')}</div>`;
+  if(mine.length)h+=`<div class="lvl"><h2>Made or shared with you</h2><span class="cnt">${mine.length}</span></div><div class="tiles">${mine.map(([id,c])=>tile(id,'★'+c.stars,TYPE(t).dims?TYPE(t).dims(c.w,c.h):c.w+'×'+c.h)).join('')}</div>`;
   packs.forEach((pk,i)=>{const l=i+1,done=pk.filter((_,j)=>store.done[`${t}${l}-${j+1}`]).length;
-    h+=`<div class="lvl"><h2>${STARS[l]}</h2><span class="stars" aria-label="${l} of 5 stars">${starStr(l)}</span><span class="cnt">${done} of ${pk.length} solved</span></div><div class="tiles">${pk.map((p,j)=>tile(`${t}${l}-${j+1}`,j+1,p.w+'×'+p.h)).join('')}</div>`});
+    h+=`<div class="lvl"><h2>${STARS[l]}</h2><span class="stars" aria-label="${l} of 5 stars">${starStr(l)}</span><span class="cnt">${done} of ${pk.length} solved</span></div><div class="tiles">${pk.map((p,j)=>tile(`${t}${l}-${j+1}`,j+1,TYPE(t).dims?TYPE(t).dims(p.w,p.h):p.w+'×'+p.h)).join('')}</div>`});
   $('levels').innerHTML=h;
   const last=store.last&&store.prog[store.last]?store.last:null;
   if(last){const p=await getPuzzle(last);if(p){$('cont').hidden=false;$('cont').innerHTML=`<div><b>Carry on</b><br><span class="note">${esc(TYPE(p.type).name)}: ${esc(p.name)} · ${p.w}×${p.h}</span></div><a class="btn pri" href="#p/${esc(last)}">Continue</a>`}}
@@ -339,7 +480,7 @@ $('levels').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='p/
 let worker=null;
 $('mkGo').onclick=()=>{const t=store.tab,l=+$('mkLevel').value;let n=+$('mkSize').value;
   if(t==='k'&&n>=6&&l>=4){n=5;$('mkSize').value='5';$('mkStatus').textContent='Tricky and Fiendish skyscrapers take too long to make on a phone at 6 × 6, so this one is 5 × 5. The puzzle list has bigger ones.'}
-  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3},y:{5:2},o:{},q:{4:2},m:{4:1},f:{5:2}}[t]||{},cap=maxAt[n];
+  const maxAt={n:{5:3},t:{6:2},s:{5:2,6:2},b:{6:4},k:{4:3},i:{5:3},h:{7:3},y:{5:2},o:{},q:{4:2},m:{4:1},f:{5:2},r:{5:4},x:{6:4},u:{4:1,5:2,6:3,7:4},v:{},w:{7:4}}[t]||{},cap=maxAt[n];
   if(cap&&l>cap){$('mkStatus').textContent=`${n} × ${n} puzzles are too small to be harder than ${STARS[cap]}. Pick a bigger size.`;return}
   if(!(t==='k'&&n===5&&l>=4&&$('mkStatus').textContent.startsWith('Tricky')))$('mkStatus').textContent=t==='s'&&n===10?'10 × 10 star battles (2 stars each) take a while to make, up to a minute or so, and always come out Fiendish.':t==='s'&&n<=6&&l>=4?'Small star battles are rarely that hard, so this may come out a level or two easier.':(n<=8&&l>=4)||(n===10&&l===5)?'Hard puzzles are rare at this size, so this may take a while or come out a level easier.':'Making a puzzle…';
   $('mkGo').disabled=true;
@@ -371,7 +512,7 @@ async function openPuzzle(id){
   const p=await getPuzzle(id);if(!p){location.hash='';return}
   P=p;T=TYPE(p.type);const pr=store.prog[id];G=pr&&pr.g&&pr.g.length===p.w*p.h?pr.g.slice():blankG(p);
   hist=[];hint=null;hintStage=0;hintsUsed=pr?pr.h||0:0;runFrom=null;spent=(pr?pr.t||0:0)*1000;solved=false;bad.clear();stopAuto();
-  if(store.done[id]&&!pr){G=p.type==='b'?p.sol.slice():blankG(p).map((f,i)=>p.lock&&p.lock[i]?f:(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
+  if(store.done[id]&&!pr){G=T.doneG?T.doneG(p):p.type==='b'||T.keep?p.sol.slice():blankG(p).map((f,i)=>p.lock&&p.lock[i]?f:(P.sol[i]?1:2));solved=true;spent=store.done[id].t*1000;hintsUsed=store.done[id].h}
   store.last=id;persist();
   $('pName').textContent=(p.type==='n'?'':T.name+' · ')+p.name;document.querySelector('.tools .seg').hidden=!T.tools;if(T.tools){$('mFill').textContent=T.tools[0];$('mX').textContent=T.tools[1]}$('note').textContent=T.note;
   sel=-1;showHow=false;$('board').dataset.type=p.type;padBuild();draw();coach();rules();runClock();info();
@@ -417,11 +558,11 @@ function paint(){
   const hr=new Set(),hc=new Set(),hl=new Set(),tf=new Map();
   if(hint&&hint.cells&&!hint.mistake){for(const[k,i]of hint.lines||[])(k==='r'?hr:hc).add(i);for(const i of hint.hl||[])hl.add(i)}
   if(hint&&hint.cells&&hintStage>=2)for(const[i,v]of hint.cells)tf.set(i,hint.mistake?-1:v);
-  const C=T.render?SK.cands(P,G):null;
+  const C=T.render?(T.cands?T.cands(P,G):SK.cands(P,G)):null;
   cellEls.forEach((el,i)=>{const r=Math.floor(i/P.w),c=i%P.w,v=G[i],t=tf.get(i);
     if(T.render){T.render(P,G,el,i,hint&&!hint.mistake?t:undefined,C);el.classList.toggle('hl',hr.has(r)||hc.has(c)||hl.has(i));el.classList.toggle('bad',bad.has(i)||t===-1);el.classList.toggle('sel',i===sel&&!solved);return}
     el.classList.toggle('f',v===1);el.classList.toggle('x',v===2);el.classList.toggle('hl',hr.has(r)||hc.has(c)||hl.has(i));
-    el.classList.toggle('tf',t===1&&!v);el.classList.toggle('tx',t===2&&!v);el.classList.toggle('bad',bad.has(i)||t===-1)});
+    el.classList.toggle('tf',t===1&&!v);el.classList.toggle('tx',t===2&&!v);el.classList.toggle('tp',t!=null);el.classList.toggle('bad',bad.has(i)||t===-1)});
   rcEls.forEach((el,r)=>{const s=T.lineState(P,G,'r',r);el.classList.toggle('done',s==='done');el.classList.toggle('over',s==='over');el.classList.toggle('hl',hr.has(r))});
   ccEls.forEach((el,j)=>{const s=T.lineState(P,G,'c',j);el.classList.toggle('done',s==='done');el.classList.toggle('over',s==='over');el.classList.toggle('hl',hc.has(j))});
   if(T.decorate)T.decorate(P,G,cellEls);
@@ -429,7 +570,7 @@ function paint(){
   if(T.pad)padState();
   $('board').classList.toggle('solved',solved);$('undo').disabled=!hist.length||solved;$('check').disabled=solved;info();
 }
-function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${P.w}×${P.h}${P.k?` · ${P.k} each`:''} · <span class="clock" title="Time taken (minutes:seconds)">⏱ ${fmt(secs())}</span>`}
+function info(){if(P)$('pInfo').innerHTML=`<span class="stars">${starStr(P.stars)}</span> ${STARS[P.stars]} · ${T.dims?T.dims(P.w,P.h):P.w+'×'+P.h}${P.k?` · ${P.k} each`:''} · <span class="clock" title="Time taken (minutes:seconds)">⏱ ${fmt(secs())}</span>`}
 setInterval(()=>{if(P&&!solved&&!$('play').hidden)info()},1000);
 function apply(changes,record=true){changes=changes.filter(([i])=>!locked(i));if(!changes.length)return;if(record)hist.push(changes.map(([i])=>[i,G[i]]));for(const[i,v]of changes)G[i]=v;
   bad.clear();if(!auto){hint=null;hintStage=0}const was=solved;checkSolved();paint();if(!auto||solved!==was){coach();rules()}saveProg()}
@@ -442,16 +583,18 @@ let svgPress=null;
 b.addEventListener('pointerdown',e=>{if(!T.svg||solved)return;const sv=b.querySelector('svg');if(!sv)return;e.preventDefault();stopAuto(true);
   const R0=sv.getBoundingClientRect(),sp=T.span?T.span(P):{w:P.w,h:P.h,ox:0,oy:0};svgPress={x:(e.clientX-R0.left)/R0.width*sp.w-sp.ox,y:(e.clientY-R0.top)/R0.height*sp.h-sp.oy,right:e.button===2,long:false};
   clearTimeout(pressT);pressT=setTimeout(()=>{if(svgPress){svgPress.long=true;navigator.vibrate?.(15);const s0=svgPress;svgPress=null;apply(T.svgTap(P,G,s0.x,s0.y,true))}},420)});
-b.addEventListener('pointermove',e=>{if(!svgPress||!T.svgDrag)return;const sv=b.querySelector('svg');const R0=sv.getBoundingClientRect(),sp=T.span?T.span(P):{w:P.w,h:P.h,ox:0,oy:0};
+b.addEventListener('pointermove',e=>{if(!svgPress||!(T.svgDrag||T.svgBox))return;const sv=b.querySelector('svg');const R0=sv.getBoundingClientRect(),sp=T.span?T.span(P):{w:P.w,h:P.h,ox:0,oy:0};
   const x=(e.clientX-R0.left)/R0.width*sp.w-sp.ox,y=(e.clientY-R0.top)/R0.height*sp.h-sp.oy;if(x<0||y<0||x>=P.w||y>=P.h)return;const cell=Math.floor(y)*P.w+Math.floor(x);
-  if(svgPress.cell==null){svgPress.cell=Math.floor(svgPress.y)*P.w+Math.floor(svgPress.x);svgPress.olds=new Map()}
-  if(cell===svgPress.cell)return;const a=svgPress.cell,adj=Math.abs(cell-a)===P.w||(Math.abs(cell-a)===1&&Math.floor(cell/P.w)===Math.floor(a/P.w));if(!adj){svgPress.cell=cell;return}
+  if(svgPress.cell==null){svgPress.cell=svgPress.start=Math.floor(svgPress.y)*P.w+Math.floor(svgPress.x);svgPress.olds=new Map()}
+  if(cell===svgPress.cell)return;
+  if(T.svgBox){clearTimeout(pressT);svgPress.moved=true;for(const[i,v]of svgPress.olds)G[i]=v;svgPress.olds=new Map();for(const[i,v]of T.svgBox(P,G,svgPress.start,cell)){if(!svgPress.olds.has(i))svgPress.olds.set(i,G[i]);G[i]=v}svgPress.cell=cell;paint();return}const a=svgPress.cell,adj=Math.abs(cell-a)===P.w||(Math.abs(cell-a)===1&&Math.floor(cell/P.w)===Math.floor(a/P.w));if(!adj){svgPress.cell=cell;return}
   clearTimeout(pressT);svgPress.moved=true;for(const[i,v]of T.svgDrag(P,G,a,cell)){if(!svgPress.olds.has(i))svgPress.olds.set(i,G[i]);G[i]=v}svgPress.cell=cell;paint()});
 addEventListener('pointerup',()=>{if(!svgPress)return;clearTimeout(pressT);const s0=svgPress;svgPress=null;
   if(s0.moved){const ch=[...s0.olds].filter(([i,old])=>old!==G[i]),nv=ch.map(([i])=>[i,G[i]]);ch.forEach(([i,old])=>G[i]=old);apply(nv);return}
   apply(T.svgTap(P,G,s0.x,s0.y,s0.right))});
 b.addEventListener('pointerdown',e=>{if(T.svg)return;const el=e.target.closest('.cell');if(!el||solved||locked(+el.dataset.i))return;e.preventDefault();stopAuto(true);
   if(T.pad){sel=+el.dataset.i;paint();return}
+  if(T.toggle){const i=+el.dataset.i;apply([[i,G[i]?0:1]]);return}
   if(T.cycle){const i=+el.dataset.i,o=e.button===2?[0,2,1]:[0,1,2];apply([[i,o[(o.indexOf(G[i])+1)%3]]]);return}
   const i=+el.dataset.i,touchy=e.pointerType!=='mouse',tgt=(e.button===2||mode===2)?2:1;
   drag={start:i,tgt,val:G[i]===tgt?0:tgt,axis:null,set:new Map(),begun:!touchy||mode===2};
@@ -483,8 +626,8 @@ $('check').onclick=()=>{bad.clear();G.forEach((_,i)=>{if(T.wrong(P,G,i))bad.add(
 /* number pad (skyscrapers): tap a square, then a height; Rule out strikes heights off instead */
 let sel=-1,ruleMode=false,showHow=false;if(store.cand==null)store.cand=true;
 function padBuild(){const show=!!T.pad;$('pad').hidden=!show;if(!show)return;
-  $('padNums').innerHTML=[...Array(P.w)].map((_,k)=>`<button type="button" class="btn pk" data-d="${k+1}">${k+1}</button>`).join('')+'<button type="button" class="btn pk" data-d="0" aria-label="Clear square">⌫</button>';
-  $('ruleOut').setAttribute('aria-pressed',ruleMode);$('showCand').checked=!!store.cand;$('candWord').textContent=P.type==='k'?'heights':'numbers'}
+  $('padNums').innerHTML=[...Array(P.n||P.w)].map((_,k)=>`<button type="button" class="btn pk" data-d="${k+1}">${k+1}</button>`).join('')+'<button type="button" class="btn pk" data-d="0" aria-label="Clear square">⌫</button>';
+  $('padNums').classList.toggle('nine',(P.n||P.w)>7);$('ruleOut').setAttribute('aria-pressed',ruleMode);$('showCand').checked=!!store.cand;$('candWord').textContent=P.type==='k'?'heights':'numbers'}
 function padState(){const g=sel>=0?G[sel]:0,m=g<0?-g:0;document.querySelectorAll('#padNums .pk').forEach(b=>{const d=+b.dataset.d;b.disabled=sel<0||solved||locked(sel)||(ruleMode&&(d===0||g>0));b.classList.toggle('on',!ruleMode&&d>0&&g===d);b.classList.toggle('out',ruleMode&&d>0&&!!(m&(1<<d)))})}
 function padPress(d){if(sel<0||solved||locked(sel))return;stopAuto(true);const g=G[sel];
   if(ruleMode){if(!d||g>0)return;const m=(g<0?-g:0)^(1<<d);apply([[sel,m?-m:0]])}
@@ -493,7 +636,7 @@ $('padNums').onclick=e=>{const b=e.target.closest('[data-d]');if(b)padPress(+b.d
 $('ruleOut').onclick=()=>{ruleMode=!ruleMode;$('ruleOut').setAttribute('aria-pressed',ruleMode);padState()};
 $('showCand').onchange=e=>{store.cand=e.target.checked;persist();paint()};
 addEventListener('keydown',e=>{if(!P||!T.pad||$('play').hidden||!$('shareBox').hidden)return;const n=P.w;
-  if(/^[0-9]$/.test(e.key)&&+e.key<=n){padPress(+e.key);e.preventDefault()}else if(e.key==='Backspace'||e.key==='Delete'){padPress(0);e.preventDefault()}
+  if(/^[0-9]$/.test(e.key)&&+e.key<=(P.n||n)){padPress(+e.key);e.preventDefault()}else if(e.key==='Backspace'||e.key==='Delete'){padPress(0);e.preventDefault()}
   else if(e.key==='r'||e.key==='R'){$('ruleOut').click()}
   else if(e.key.startsWith('Arrow')&&sel>=0){const d={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key],j=sel+d;if(j>=0&&j<n*n&&(Math.abs(d)===n||Math.floor(j/n)===Math.floor(sel/n))){sel=j;paint()}e.preventDefault()}});
 /* hints */
@@ -579,8 +722,13 @@ function importShared(t,code){const m=code.match(/^(\d+)x(\d+)\.([1-5])\.([0-9a-
   else if(t==='q'&&(w!==h||!/^[1-9]+\.[0-2]*\.[0-2]*\.[01]+$/.test(s)||s.split('.')[0].length!==w*h))return null;
   else if(t==='m'&&(w!==h||!/^[1-9]+\.[0-9a-z]+\.[asmde]+\.[1-5]$/.test(s)||s.split('.')[0].length!==w*h))return null;
   else if(t==='f'&&(!/^[0-9a-z.]+_[0-9a-f]+$/.test(s)||s.split('_')[0].length!==w*h))return null;
+  else if(t==='x'&&(!/^[.x1-9]+_[0-9a-zA-Z]*$/.test(s)||s.split('_')[0].length!==w*h))return null;
+  else if(t==='u'&&(w!==h||!/^[0-9a-f]+$/.test(s)||s.length!==Math.ceil(w*w/4)))return null;
+  else if(t==='v'&&(h>8||w>6||!/^[0-9.]+$/.test(s)||s.split('.').some(x=>x.length!==w+2)))return null;
+  else if(t==='w'&&!/^[.a-z]+$/.test(s))return null;
+  else if(t==='r'&&!/^[.0-9a-z]+$/.test(s))return null;
   else if(!TYPES[t])return null;
-  if(!'khyoqmf'.includes(t)&&s.length!==w*h)return null;
+  if(!'khyoqmfxuv'.includes(t)&&s.length!==w*h)return null;
   if(t==='h'&&s.split('_')[0].length!==w*h)return null;
   const have=Object.entries(store.custom).find(([,c])=>c.s===s&&c.w===w&&(c.type||'n')===t);if(have)return have[0];
   const id='c'+Date.now().toString(36),k=Object.values(store.custom).filter(c=>c.shared&&(c.type||'n')===t).length+1;
@@ -590,7 +738,7 @@ $('back').onclick=()=>{location.hash=''};
 /* ---------- routing ---------- */
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P&&!$('play').hidden)draw()},80)}).observe($('wrapb'));
 function route(){let h=location.hash.slice(1);
-  const sm=h.match(/^([ctsblkihyoqmf])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
+  const sm=h.match(/^([ctsblkihyoqmfrxuvw])\/(.+)$/);if(sm){const id=importShared(sm[1]==='c'?'n':sm[1],sm[2]);history.replaceState(null,'',id?'#p/'+id:'#');h=id?'p/'+id:''}
   closeShare();stopAuto();if(P&&!solved){pauseClock();saveProg()}
   $('restartAsk').hidden=true;
   const m=h.match(/^p\/(.+)$/);

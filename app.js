@@ -544,7 +544,9 @@ function drawFour(){
 let cellPx=40;
 function drawSvg(){const b=$('board'),W=$('wrapb').clientWidth||360,sw=T.span?T.span(P).w:P.w,c=Math.max(24,Math.min(56,Math.floor(Math.min(W,680)/sw)));cellPx=c;
   b.style.display='block';b.style.gridTemplateColumns='';b.style.gridTemplateRows='';b.innerHTML=T.svgDraw(P,c);cellEls=[];rcEls=[];ccEls=[];paint()}
-function draw(){$('board').style.display='';$('board').classList.toggle('latin',!!T.pad);if(T.svg)return drawSvg();if(T.ineq)return drawIneq();if(T.four)return drawFour();
+/* boards where a finger only taps (no dragging) let the page scroll when swiped */
+const PAN='whyoqkmxv';
+function draw(){$('board').style.display='';$('board').classList.toggle('latin',!!T.pad);$('board').classList.toggle('pan',PAN.includes(P.type));if(T.svg)return drawSvg();if(T.ineq)return drawIneq();if(T.four)return drawFour();
   const b=$('board'),W=$('wrapb').clientWidth||360,maxC=T.clueCount(P,'c');
   let c=36,f=14;for(let k=0;k<3;k++){f=Math.max(12,Math.min(16,c*.5));c=Math.floor((Math.min(W,720)-T.rowClueW(P,f))/P.w);c=Math.max(16,Math.min(T.pad?64:P.type==='t'?52:46,c))}
   const rw=T.rowClueW(P,f),chh=maxC?Math.ceil(maxC*f*1.2+8):0;
@@ -594,6 +596,7 @@ b.addEventListener('pointermove',e=>{if(!svgPress||!(T.svgDrag||T.svgBox))return
   if(cell===svgPress.cell)return;
   if(T.svgBox){clearTimeout(pressT);svgPress.moved=true;for(const[i,v]of svgPress.olds)G[i]=v;svgPress.olds=new Map();for(const[i,v]of T.svgBox(P,G,svgPress.start,cell)){if(!svgPress.olds.has(i))svgPress.olds.set(i,G[i]);G[i]=v}svgPress.cell=cell;paint();return}const a=svgPress.cell,adj=Math.abs(cell-a)===P.w||(Math.abs(cell-a)===1&&Math.floor(cell/P.w)===Math.floor(a/P.w));if(!adj){svgPress.cell=cell;return}
   clearTimeout(pressT);svgPress.moved=true;for(const[i,v]of T.svgDrag(P,G,a,cell)){if(!svgPress.olds.has(i))svgPress.olds.set(i,G[i]);G[i]=v}svgPress.cell=cell;paint()});
+addEventListener('pointercancel',()=>{if(!svgPress)return;clearTimeout(pressT);const s0=svgPress;svgPress=null;if(s0.moved){for(const[i,old]of s0.olds)G[i]=old;paint()}});
 addEventListener('pointerup',()=>{if(!svgPress)return;clearTimeout(pressT);const s0=svgPress;svgPress=null;
   if(s0.moved){const ch=[...s0.olds].filter(([i,old])=>old!==G[i]),nv=ch.map(([i])=>[i,G[i]]);ch.forEach(([i,old])=>G[i]=old);apply(nv);return}
   apply(T.svgTap(P,G,s0.x,s0.y,s0.right))});

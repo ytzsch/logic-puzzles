@@ -364,3 +364,4 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .mkBusy .spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--edge);border-top-color:var(--acc);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mkBusy .spin{animation-duration:2.4s}}
+.board.pan,.board.pan svg{touch-action:pan-y pinch-zoom}

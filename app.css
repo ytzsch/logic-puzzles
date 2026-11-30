@@ -325,8 +325,8 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
 .csvg .cnum,.csvg .clab{fill:var(--muted);font-weight:700}
 .csvg .peg{stroke:rgba(0,0,0,.35);stroke-width:1}
 .csvg .sc{stroke:var(--muted);stroke-width:1}
-.csvg .sc.b{fill:#121417;stroke:#121417}
-.csvg .sc.w{fill:#fff;stroke:#121417}
+.csvg .sc.b{fill:#000;stroke:light-dark(#121417,#aab2c2);stroke-width:1.5}
+.csvg .sc.w{fill:#fff;stroke:light-dark(#121417,#fff)}
 .csvg .sc.e{fill:none;stroke:var(--line);stroke-dasharray:2 2}
 .csvg .ans{fill:var(--paper);stroke:var(--line);stroke-width:2;stroke-dasharray:4 3}
 .csvg .ans.set{stroke:rgba(0,0,0,.35);stroke-dasharray:none;stroke-width:1}
